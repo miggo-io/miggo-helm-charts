@@ -245,6 +245,22 @@ curl http://localhost:6666/health
    - Values merge into these defaults, so one key can be overridden on its own. Drop a default key by setting it to `null`, or set the whole block to `null` to render no security context at all.
    - Setting the runtime's `privileged: true` brings back every capability and device and skips seccomp, AppArmor and SELinux confinement. The API rejects it beside `allowPrivilegeEscalation: false`, so set that to `null` too; see Upgrade for the full block.
 
+### Runtime capabilities
+
+The runtime container drops every capability and adds back these:
+
+| Capability | Used for | Without it |
+|---|---|---|
+| `BPF` | Creating eBPF maps and loading eBPF programs (runtime events, profiling, MiggoShield) | The runtime can't start |
+| `PERFMON` | Attaching kprobes, tracepoints and LSM programs, and opening the per-CPU events that sample stacks | The runtime can't start |
+| `SYS_PTRACE` | Reading other processes' memory and memory maps, to unwind interpreted stacks (Python, Java, Node.js and others) and to arm MiggoShield in running processes | No profiles from other processes |
+| `SYSLOG` | Reading kernel symbol addresses in `/proc/kallsyms`, to attach probes and name kernel frames | The runtime can't start |
+| `CHECKPOINT_RESTORE` | Opening a process's executables and libraries through `/proc/<pid>/map_files`, to read their symbols | No profiles from other processes |
+| `DAC_READ_SEARCH` | Reading `/proc/<pid>/fd`, `map_files` and `mem` of processes that don't run as root, which only their own user can read | For workloads that don't run as root: no exec events, no MiggoShield blocking of processes already running, and stacks without application frames |
+| `SYS_RESOURCE` | Raising the locked-memory limit while loading eBPF maps | The runtime can't start on nodes with a capped memlock limit, such as Bottlerocket |
+| `IPC_LOCK` | Mapping perf ring buffers beyond the locked-memory limit | The runtime can't start on nodes whose container runtime has a low memlock limit, such as systemd 249's 64 KiB on Ubuntu 22.04 |
+| `SYS_ADMIN` | Perf events on Ubuntu and Debian, whose kernels require it when `kernel.perf_event_paranoid` is above 2; looking up eBPF programs and maps by ID, for detections and runtime metrics; uprobes, which MiggoShield uses, on kernel 6.16 and its 6.1, 6.6 and 6.12 backports | No profiling on Ubuntu and Debian nodes; detections and runtime metrics fail; MiggoShield can't arm on current kernels |
+
 ---
 
 For more information, visit [Miggo Documentation](https://docs.miggo.io)
