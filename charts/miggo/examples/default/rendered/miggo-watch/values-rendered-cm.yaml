@@ -130,7 +130,7 @@ data:
           requests:
             cpu: 50m
             memory: 50Mi
-      hostIPC: true
+      hostIPC: false
       hostPID: true
       image:
         repository: miggo/miggo-runtime
@@ -169,10 +169,7 @@ data:
             cpu: 200m
             memory: 512Mi
         samplesPerSecond: 20
-        securityContext:
-          privileged: true
-          seccompProfile:
-            type: RuntimeDefault
+        securityContext: {}
         useGOMEMLIMIT: true
       resources:
         limits:
@@ -182,7 +179,24 @@ data:
           cpu: 100m
           memory: 700Mi
       securityContext:
-        privileged: true
+        allowPrivilegeEscalation: false
+        appArmorProfile:
+          type: Unconfined
+        capabilities:
+          add:
+          - BPF
+          - PERFMON
+          - SYS_PTRACE
+          - SYSLOG
+          - CHECKPOINT_RESTORE
+          - SYS_RESOURCE
+          - SYS_ADMIN
+          drop:
+          - ALL
+        privileged: false
+        readOnlyRootFilesystem: true
+        seLinuxOptions:
+          type: spc_t
         seccompProfile:
           type: RuntimeDefault
       shield:

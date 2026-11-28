@@ -183,7 +183,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.fluentbit.resources.limits.memory | string | `"100Mi"` |  |
 | miggoRuntime.fluentbit.resources.requests.cpu | string | `"50m"` |  |
 | miggoRuntime.fluentbit.resources.requests.memory | string | `"50Mi"` |  |
-| miggoRuntime.hostIPC | bool | `true` | Use the host's ipc namespace. |
+| miggoRuntime.hostIPC | bool | `false` | Use the host's ipc namespace. |
 | miggoRuntime.hostPID | bool | `true` | Use the host's pid namespace. |
 | miggoRuntime.image.fullPath | string | `nil` | Optional full image path override. If set, takes precedence over registry/repository/tag settings. Useful for local development with Minikube or when needing to specify a complete custom image path |
 | miggoRuntime.image.pullPolicy | string | `nil` | Image pull policy. Specifies when Kubernetes should pull the container image |
@@ -216,14 +216,25 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.profiler.resources.requests.cpu | string | `"200m"` |  |
 | miggoRuntime.profiler.resources.requests.memory | string | `"512Mi"` |  |
 | miggoRuntime.profiler.samplesPerSecond | int | `20` | Set the frequency (in Hz) of stack trace sampling. |
-| miggoRuntime.profiler.securityContext.privileged | bool | `true` |  |
-| miggoRuntime.profiler.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
+| miggoRuntime.profiler.securityContext | object | `{}` | Has no effect: the profiler runs inside miggo-runtime, under miggoRuntime.securityContext. |
 | miggoRuntime.profiler.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoRuntime.resources.limits.cpu | string | `"500m"` |  |
 | miggoRuntime.resources.limits.memory | string | `"700Mi"` |  |
 | miggoRuntime.resources.requests.cpu | string | `"100m"` |  |
 | miggoRuntime.resources.requests.memory | string | `"700Mi"` |  |
-| miggoRuntime.securityContext.privileged | bool | `true` |  |
+| miggoRuntime.securityContext.allowPrivilegeEscalation | bool | `false` |  |
+| miggoRuntime.securityContext.appArmorProfile.type | string | `"Unconfined"` |  |
+| miggoRuntime.securityContext.capabilities.add[0] | string | `"BPF"` |  |
+| miggoRuntime.securityContext.capabilities.add[1] | string | `"PERFMON"` |  |
+| miggoRuntime.securityContext.capabilities.add[2] | string | `"SYS_PTRACE"` |  |
+| miggoRuntime.securityContext.capabilities.add[3] | string | `"SYSLOG"` |  |
+| miggoRuntime.securityContext.capabilities.add[4] | string | `"CHECKPOINT_RESTORE"` |  |
+| miggoRuntime.securityContext.capabilities.add[5] | string | `"SYS_RESOURCE"` |  |
+| miggoRuntime.securityContext.capabilities.add[6] | string | `"SYS_ADMIN"` |  |
+| miggoRuntime.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
+| miggoRuntime.securityContext.privileged | bool | `false` |  |
+| miggoRuntime.securityContext.readOnlyRootFilesystem | bool | `true` |  |
+| miggoRuntime.securityContext.seLinuxOptions.type | string | `"spc_t"` |  |
 | miggoRuntime.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | miggoRuntime.shield.config | object | `{}` | The `config:` body of the MiggoShield document, passed through verbatim (the chart adds only the kind/version envelope), so keys are the sensor's own snake_case and policy can be copied from its docs unchanged. Empty ships no policy and arms nothing. Requires the `python` and `hotspot` tracers, and `php` for a php section. |
 | miggoRuntime.tolerations | list | `[]` | Tolerations for the miggo-runtime DaemonSet.  Global tolerations specified in .Values.tolerations will be merged with this list. |
@@ -408,6 +419,23 @@ helm upgrade miggo miggo-charts/miggo -f values.yaml --namespace miggo-space
 
 Watch's and scanner's RBAC objects are named `<release>-watch` and `<release>-scanner`. Upgrading from a chart that used the fixed names `miggo-watch-cluster-role`, `miggo-watch-cluster-rolebinding`, `miggo-scanner-cluster-role`, `miggo-scanner-cluster-binding`, `miggo-scanner-role` and `miggo-scanner-role-binding`, `helm upgrade` deletes the old objects after creating the new ones. Tools that render the chart and apply it without pruning, such as Argo CD with pruning off, leave the old objects behind; delete them by hand.
 
+The runtime's ServiceAccount is `<serviceAccount.name>-runtime`, the name its DaemonSet already used. With `serviceAccount.name` set, delete a hand-made ServiceAccount of that name before upgrading, or Helm refuses to adopt it.
+
+The runtime runs unprivileged from this chart version on. That needs the runtime image the chart ships, or a later one. With `miggoRuntime.image.tag` or `fullPath` pinned to an older image, run it privileged:
+
+```yaml
+miggoRuntime:
+  securityContext:
+    privileged: true
+    allowPrivilegeEscalation: null
+    readOnlyRootFilesystem: null
+    capabilities: null
+    appArmorProfile: null
+    seLinuxOptions: null
+```
+
+When rendering the chart without a cluster (`helm template`, Argo CD, kustomize), pass the target's `--kube-version`: the runtime's AppArmor setting is a field from Kubernetes 1.30 and an annotation before it.
+
 ## Uninstallation
 
 To uninstall the chart:
@@ -464,10 +492,9 @@ curl http://localhost:6666/health
 4. **Pod Security Context** (`<component>.podSecurityContext` / `<component>.securityContext`)
    - Collector, watch and scanner run as `65532:65532` with `runAsNonRoot`; the collector pod sets `fsGroup: 65532` for its config handoff.
    - The collector's, watch's and scanner's containers also drop every capability, disallow privilege escalation, run under the `RuntimeDefault` seccomp profile and keep the root filesystem read-only. The collector's init container renders the config into an emptyDir, and the main container mounts only the rendered `config.yaml` from it, read-only. The scanner unpacks image layers into an emptyDir at `/tmp`.
-   - The runtime DaemonSet and its profiler run as `0:0` with `hostPID` and `privileged`, which grants the full capability set; an explicit `capabilities.add` is only meaningful once `privileged` is `false`.
+   - The runtime DaemonSet runs as `0:0` with `hostPID`, unprivileged. It drops every capability and adds back the seven it uses (`BPF`, `PERFMON`, `SYS_PTRACE`, `SYSLOG`, `CHECKPOINT_RESTORE`, `SYS_RESOURCE`, `SYS_ADMIN`), disallows privilege escalation, and runs under `RuntimeDefault` seccomp with a read-only root and nothing writable mounted. To trace other pods it runs AppArmor `Unconfined` (as the pod annotation before Kubernetes 1.30) and SELinux `spc_t`, which is ignored where SELinux is off. PodSecurity `baseline` rejects `hostPID`, `hostPath` volumes, the added capabilities, AppArmor `Unconfined` and `spc_t`, so the sensor namespace needs `privileged`.
    - Values merge into these defaults, so one key can be overridden on its own. Drop a default key by setting it to `null`, or set the whole block to `null` to render no security context at all.
-   - `seccompProfile.type: RuntimeDefault` has no effect while `privileged` is true — Kubernetes always runs privileged containers `Unconfined`. It applies once `privileged` is `false`, where `SYS_ADMIN` and `SYS_PTRACE` unlock the syscalls the runtime's default profile gates behind them.
-   - SELinux-enforcing nodes need `seLinuxOptions.type` set to an unconfined type once `privileged` is `false`: `spc_t` where container-selinux is loaded, `super_t` on Bottlerocket. PodSecurity `baseline` rejects both, so those clusters need the sensor namespace exempt.
+   - Setting the runtime's `privileged: true` brings back every capability and device and skips seccomp, AppArmor and SELinux confinement. The API rejects it beside `allowPrivilegeEscalation: false`, so set that to `null` too; see Upgrade for the full block.
 
 ---
 

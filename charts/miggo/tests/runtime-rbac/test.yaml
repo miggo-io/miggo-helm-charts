@@ -1,0 +1,121 @@
+suite: runtime rbac
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-runtime/role.yaml
+  - templates/miggo-runtime/rolebinding.yaml
+  - templates/miggo-runtime/serviceaccount.yaml
+  - templates/miggo-runtime/daemonset.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: the ClusterRole only lists and watches pods
+    template: templates/miggo-runtime/role.yaml
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: metadata.name
+          value: miggo-pod-watcher-cr
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["list", "watch"]
+
+  - it: the ServiceAccount, the binding and the DaemonSet name the same service account
+    templates:
+      - templates/miggo-runtime/serviceaccount.yaml
+      - templates/miggo-runtime/rolebinding.yaml
+      - templates/miggo-runtime/daemonset.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: miggo-runtime
+        template: templates/miggo-runtime/serviceaccount.yaml
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: miggo-runtime
+              namespace: miggo-space
+        template: templates/miggo-runtime/rolebinding.yaml
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: miggo-runtime
+        template: templates/miggo-runtime/daemonset.yaml
+
+  - it: serviceAccount.name names the runtime's service account everywhere
+    templates:
+      - templates/miggo-runtime/serviceaccount.yaml
+      - templates/miggo-runtime/rolebinding.yaml
+      - templates/miggo-runtime/daemonset.yaml
+    set:
+      serviceAccount.name: sensors
+    asserts:
+      - equal:
+          path: metadata.name
+          value: sensors-runtime
+        template: templates/miggo-runtime/serviceaccount.yaml
+      - equal:
+          path: subjects[0].name
+          value: sensors-runtime
+        template: templates/miggo-runtime/rolebinding.yaml
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: sensors-runtime
+        template: templates/miggo-runtime/daemonset.yaml
+
+  - it: on OpenShift the runtime's service account also uses the privileged SCC
+    templates:
+      - templates/miggo-runtime/role.yaml
+      - templates/miggo-runtime/rolebinding.yaml
+    set:
+      config.platform: openshift
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: ["security.openshift.io"]
+              resources: ["securitycontextconstraints"]
+              resourceNames: ["privileged"]
+              verbs: ["use"]
+        template: templates/miggo-runtime/role.yaml
+        documentIndex: 1
+      - equal:
+          path: subjects[0].name
+          value: miggo-runtime
+        template: templates/miggo-runtime/rolebinding.yaml
+        documentIndex: 1
+
+  - it: on OpenShift the SCC binding follows serviceAccount.name
+    template: templates/miggo-runtime/rolebinding.yaml
+    documentIndex: 1
+    set:
+      config.platform: openshift
+      serviceAccount.name: sensors
+    asserts:
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: sensors-runtime
+              namespace: miggo-space
+
+  - it: no runtime RBAC is rendered when the runtime is disabled
+    templates:
+      - templates/miggo-runtime/role.yaml
+      - templates/miggo-runtime/rolebinding.yaml
+      - templates/miggo-runtime/serviceaccount.yaml
+    set:
+      miggoRuntime.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

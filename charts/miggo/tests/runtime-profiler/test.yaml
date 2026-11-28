@@ -142,9 +142,18 @@ tests:
       - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext
           value:
-            privileged: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN]
             seccompProfile:
               type: RuntimeDefault
+            appArmorProfile:
+              type: Unconfined
+            seLinuxOptions:
+              type: spc_t
       - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].volumeMounts
           value:
@@ -179,7 +188,7 @@ tests:
           value: true
       - equal:
           path: spec.template.spec.hostIPC
-          value: true
+          value: false
 
   # The runtime ignores --disable-profiler: if the runtime runs, the profiler runs.
   - it: should not pass --disable-profiler, whatever profiler.enabled says

@@ -17,3 +17,32 @@ Selector labels
 app.kubernetes.io/name: {{ include "miggo.name" . }}-runtime
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{/*
+The runtime container's securityContext. Kubernetes before 1.30 has no appArmorProfile field, so it is left out
+there and miggoRuntime.appArmorAnnotation carries it.
+*/}}
+{{- define "miggoRuntime.securityContext" -}}
+{{- $sc := deepCopy (.Values.miggoRuntime.securityContext | default dict) -}}
+{{- if semverCompare "<1.30-0" .Capabilities.KubeVersion.Version -}}
+{{- $_ := unset $sc "appArmorProfile" -}}
+{{- end -}}
+{{- toYaml $sc -}}
+{{- end }}
+
+{{/*
+The AppArmor annotation value for securityContext.appArmorProfile on Kubernetes before 1.30; empty otherwise.
+*/}}
+{{- define "miggoRuntime.appArmorAnnotation" -}}
+{{- $p := (.Values.miggoRuntime.securityContext | default dict).appArmorProfile -}}
+{{- if and $p (semverCompare "<1.30-0" .Capabilities.KubeVersion.Version) -}}
+{{- if eq $p.type "Unconfined" -}}unconfined
+{{- else if eq $p.type "RuntimeDefault" -}}runtime/default
+{{- else if eq $p.type "Localhost" -}}localhost/{{ $p.localhostProfile }}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
+{{- define "miggoRuntime.serviceAccountName" -}}
+{{- include "miggo.serviceAccountName" . }}-runtime
+{{- end }}

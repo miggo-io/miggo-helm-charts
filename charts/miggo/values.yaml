@@ -429,14 +429,25 @@ miggoRuntime:
     runAsUser: 0
     runAsGroup: 0
   securityContext:
-    privileged: true
+    privileged: false
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+      add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN]
     seccompProfile:
       type: RuntimeDefault
+    # Container runtimes' default AppArmor profile blocks tracing other pods. Kubernetes before 1.30 gets it as an annotation.
+    appArmorProfile:
+      type: Unconfined
+    # container_t can't trace other pods on SELinux nodes (Bottlerocket, RHEL); spc_t can. Ignored where SELinux is off.
+    seLinuxOptions:
+      type: spc_t
 
   # -- Use the host's pid namespace.
   hostPID: true
   # -- Use the host's ipc namespace.
-  hostIPC: true
+  hostIPC: false
 
   profiler:
     # -- Has no effect. The profiler runs inside miggo-runtime, so profiling runs
@@ -472,10 +483,8 @@ miggoRuntime:
         cpu: 500m
         memory: 512Mi
 
-    securityContext:
-      privileged: true
-      seccompProfile:
-        type: RuntimeDefault
+    # -- Has no effect: the profiler runs inside miggo-runtime, under miggoRuntime.securityContext.
+    securityContext: {}
 
     # -- Set the reporter's interval in seconds.
     reporterInterval: 5s

@@ -185,7 +185,7 @@ tests:
             seccompProfile:
               type: RuntimeDefault
 
-  - it: runtime pod is pinned to explicit root and the container holds the sensor capabilities
+  - it: runtime pod is pinned to explicit root; the container is unprivileged with only the capabilities the sensor uses
     template: templates/miggo-runtime/daemonset.yaml
     asserts:
       - equal:
@@ -199,15 +199,141 @@ tests:
       - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext
           value:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN]
+            seccompProfile:
+              type: RuntimeDefault
+            appArmorProfile:
+              type: Unconfined
+            seLinuxOptions:
+              type: spc_t
+      - equal:
+          path: spec.template.spec.hostPID
+          value: true
+      - equal:
+          path: spec.template.spec.hostIPC
+          value: false
+
+  - it: runtime mounts only read-only host paths
+    template: templates/miggo-runtime/daemonset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].volumeMounts
+          value:
+            - name: debugfs
+              mountPath: /sys/kernel/debug
+              readOnly: true
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+              readOnly: true
+            - name: cgroupfs
+              mountPath: /cgroup
+              readOnly: true
+
+  - it: runtime gets AppArmor as a field from Kubernetes 1.30
+    template: templates/miggo-runtime/daemonset.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 30
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.appArmorProfile
+          value:
+            type: Unconfined
+      - notExists:
+          path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
+
+  - it: runtime gets AppArmor as the pod annotation before Kubernetes 1.30
+    template: templates/miggo-runtime/daemonset.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 29
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.appArmorProfile
+      - equal:
+          path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
+          value: unconfined
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.seLinuxOptions.type
+          value: spc_t
+
+  - it: runtime maps a Localhost AppArmor profile to the annotation before Kubernetes 1.30
+    template: templates/miggo-runtime/daemonset.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 29
+    set:
+      miggoRuntime.securityContext.appArmorProfile:
+        type: Localhost
+        localhostProfile: miggo-runtime
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
+          value: localhost/miggo-runtime
+
+  - it: runtime gets the AppArmor annotation on a vendor 1.29 version
+    template: templates/miggo-runtime/daemonset.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: "29.15-eks-a1b2c3"
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.appArmorProfile
+      - equal:
+          path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
+          value: unconfined
+
+  - it: runtime maps a RuntimeDefault AppArmor profile to the annotation before Kubernetes 1.30
+    template: templates/miggo-runtime/daemonset.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 29
+    set:
+      miggoRuntime.securityContext.appArmorProfile.type: RuntimeDefault
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
+          value: runtime/default
+
+  - it: the README's privileged block renders a privileged runtime with nothing left from the unprivileged spec
+    template: templates/miggo-runtime/daemonset.yaml
+    set:
+      miggoRuntime.securityContext:
+        privileged: true
+        allowPrivilegeEscalation: null
+        readOnlyRootFilesystem: null
+        capabilities: null
+        appArmorProfile: null
+        seLinuxOptions: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext
+          value:
             privileged: true
             seccompProfile:
               type: RuntimeDefault
+
+  - it: runtime renders no AppArmor annotation when its profile is dropped
+    template: templates/miggo-runtime/daemonset.yaml
+    capabilities:
+      majorVersion: 1
+      minorVersion: 29
+    set:
+      miggoRuntime.securityContext.appArmorProfile: null
+    asserts:
+      - notExists:
+          path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
 
   # The profiler runs inside miggo-runtime, so profiler.securityContext no longer applies.
   - it: profiler.securityContext does not change the runtime container
     template: templates/miggo-runtime/daemonset.yaml
     set:
-      miggoRuntime.profiler.securityContext.privileged: false
+      miggoRuntime.profiler.securityContext.privileged: true
     asserts:
       - lengthEqual:
           path: spec.template.spec.containers
@@ -215,9 +341,18 @@ tests:
       - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext
           value:
-            privileged: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN]
             seccompProfile:
               type: RuntimeDefault
+            appArmorProfile:
+              type: Unconfined
+            seLinuxOptions:
+              type: spc_t
 
   - it: non-privileged deployments pin the linux node selector
     templates:
@@ -265,21 +400,19 @@ tests:
           path: spec.template.spec.securityContext.fsGroup
           value: 2000
 
-  - it: the runtime container can be made unprivileged with its own capabilities
+  - it: the runtime's capability list can be replaced on its own
     template: templates/miggo-runtime/daemonset.yaml
     set:
-      miggoRuntime.securityContext.privileged: false
-      miggoRuntime.securityContext.capabilities.add: [SYS_ADMIN]
+      miggoRuntime.securityContext.capabilities.add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE]
     asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.capabilities
+          value:
+            drop: [ALL]
+            add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE]
       - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.privileged
           value: false
-      - contains:
-          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.capabilities.add
-          content: SYS_ADMIN
-      - equal:
-          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.seccompProfile.type
-          value: RuntimeDefault
 
   # --- opting out ---
 
