@@ -257,6 +257,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoScanner.resources.limits.cpu | string | `"3000m"` |  |
 | miggoScanner.resources.limits.memory | string | `"4Gi"` |  |
 | miggoScanner.resources.requests.cpu | string | `"1000m"` |  |
+| miggoScanner.resources.requests.ephemeral-storage | string | `"7Gi"` |  |
 | miggoScanner.resources.requests.memory | string | `"2Gi"` |  |
 | miggoScanner.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoScanner.securityContext.capabilities.drop[0] | string | `"ALL"` |  |

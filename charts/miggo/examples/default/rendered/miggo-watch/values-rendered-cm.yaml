@@ -227,6 +227,7 @@ data:
           memory: 4Gi
         requests:
           cpu: 1000m
+          ephemeral-storage: 7Gi
           memory: 2Gi
       securityContext:
         allowPrivilegeEscalation: false
