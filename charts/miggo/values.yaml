@@ -434,7 +434,7 @@ miggoRuntime:
     readOnlyRootFilesystem: true
     capabilities:
       drop: [ALL]
-      add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN]
+      add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN, DAC_READ_SEARCH, IPC_LOCK]
     seccompProfile:
       type: RuntimeDefault
     # Container runtimes' default AppArmor profile blocks tracing other pods. Kubernetes before 1.30 gets it as an annotation.

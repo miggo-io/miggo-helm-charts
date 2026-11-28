@@ -231,6 +231,8 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.securityContext.capabilities.add[4] | string | `"CHECKPOINT_RESTORE"` |  |
 | miggoRuntime.securityContext.capabilities.add[5] | string | `"SYS_RESOURCE"` |  |
 | miggoRuntime.securityContext.capabilities.add[6] | string | `"SYS_ADMIN"` |  |
+| miggoRuntime.securityContext.capabilities.add[7] | string | `"DAC_READ_SEARCH"` |  |
+| miggoRuntime.securityContext.capabilities.add[8] | string | `"IPC_LOCK"` |  |
 | miggoRuntime.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
 | miggoRuntime.securityContext.privileged | bool | `false` |  |
 | miggoRuntime.securityContext.readOnlyRootFilesystem | bool | `true` |  |
@@ -492,7 +494,7 @@ curl http://localhost:6666/health
 4. **Pod Security Context** (`<component>.podSecurityContext` / `<component>.securityContext`)
    - Collector, watch and scanner run as `65532:65532` with `runAsNonRoot`; the collector pod sets `fsGroup: 65532` for its config handoff.
    - The collector's, watch's and scanner's containers also drop every capability, disallow privilege escalation, run under the `RuntimeDefault` seccomp profile and keep the root filesystem read-only. The collector's init container renders the config into an emptyDir, and the main container mounts only the rendered `config.yaml` from it, read-only. The scanner unpacks image layers into an emptyDir at `/tmp`.
-   - The runtime DaemonSet runs as `0:0` with `hostPID`, unprivileged. It drops every capability and adds back the seven it uses (`BPF`, `PERFMON`, `SYS_PTRACE`, `SYSLOG`, `CHECKPOINT_RESTORE`, `SYS_RESOURCE`, `SYS_ADMIN`), disallows privilege escalation, and runs under `RuntimeDefault` seccomp with a read-only root and nothing writable mounted. To trace other pods it runs AppArmor `Unconfined` (as the pod annotation before Kubernetes 1.30) and SELinux `spc_t`, which is ignored where SELinux is off. PodSecurity `baseline` rejects `hostPID`, `hostPath` volumes, the added capabilities, AppArmor `Unconfined` and `spc_t`, so the sensor namespace needs `privileged`.
+   - The runtime DaemonSet runs as `0:0` with `hostPID`, unprivileged. It drops every capability and adds back the nine it uses (`BPF`, `PERFMON`, `SYS_PTRACE`, `SYSLOG`, `CHECKPOINT_RESTORE`, `SYS_RESOURCE`, `SYS_ADMIN`, `DAC_READ_SEARCH`, `IPC_LOCK`), disallows privilege escalation, and runs under `RuntimeDefault` seccomp with a read-only root and nothing writable mounted. To trace other pods it runs AppArmor `Unconfined` (as the pod annotation before Kubernetes 1.30) and SELinux `spc_t`, which is ignored where SELinux is off. PodSecurity `baseline` rejects `hostPID`, `hostPath` volumes, the added capabilities, AppArmor `Unconfined` and `spc_t`, so the sensor namespace needs `privileged`.
    - Values merge into these defaults, so one key can be overridden on its own. Drop a default key by setting it to `null`, or set the whole block to `null` to render no security context at all.
    - Setting the runtime's `privileged: true` brings back every capability and device and skips seccomp, AppArmor and SELinux confinement. The API rejects it beside `allowPrivilegeEscalation: false`, so set that to `null` too; see Upgrade for the full block.
 
