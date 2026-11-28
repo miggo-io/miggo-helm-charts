@@ -300,22 +300,12 @@ tests:
           path: spec.template.metadata.annotations["container.apparmor.security.beta.kubernetes.io/miggo-runtime"]
           value: runtime/default
 
-  - it: a privileged runtime leaves out allowPrivilegeEscalation, which the API rejects beside it
-    template: templates/miggo-runtime/daemonset.yaml
-    set:
-      miggoRuntime.securityContext.privileged: true
-    asserts:
-      - equal:
-          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.privileged
-          value: true
-      - notExists:
-          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].securityContext.allowPrivilegeEscalation
-
   - it: the README's privileged block renders a privileged runtime with nothing left from the unprivileged spec
     template: templates/miggo-runtime/daemonset.yaml
     set:
       miggoRuntime.securityContext:
         privileged: true
+        allowPrivilegeEscalation: null
         readOnlyRootFilesystem: null
         capabilities: null
         appArmorProfile: null

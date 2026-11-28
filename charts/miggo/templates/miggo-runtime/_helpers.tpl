@@ -20,16 +20,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 
 {{/*
 The runtime container's securityContext. Kubernetes before 1.30 has no appArmorProfile field, so it is left out
-there and miggoRuntime.appArmorAnnotation carries it. A privileged container always escalates, and the API rejects
-allowPrivilegeEscalation: false beside it.
+there and miggoRuntime.appArmorAnnotation carries it.
 */}}
 {{- define "miggoRuntime.securityContext" -}}
 {{- $sc := deepCopy (.Values.miggoRuntime.securityContext | default dict) -}}
 {{- if semverCompare "<1.30-0" .Capabilities.KubeVersion.Version -}}
 {{- $_ := unset $sc "appArmorProfile" -}}
-{{- end -}}
-{{- if $sc.privileged -}}
-{{- $_ := unset $sc "allowPrivilegeEscalation" -}}
 {{- end -}}
 {{- toYaml $sc -}}
 {{- end }}
