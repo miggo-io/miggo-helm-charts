@@ -146,6 +146,9 @@ spec:
           resources:
             {{- toYaml .Values.miggoScanner.resources | nindent 12 }}
           volumeMounts:
+          # Image layers unpack here; the root filesystem is read-only.
+          - name: scan-tmp
+            mountPath: /tmp
           {{- with .Values.volumeMounts }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
@@ -158,6 +161,8 @@ spec:
             readOnly: true
           {{ end }}
       volumes:
+      - name: scan-tmp
+        emptyDir: {}
       {{- with .Values.volumes }}
       {{- toYaml . | nindent 6 }}
       {{- end }}

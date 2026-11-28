@@ -227,11 +227,19 @@ data:
           memory: 4Gi
         requests:
           cpu: 1000m
+          ephemeral-storage: 7Gi
           memory: 2Gi
       securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+          - ALL
+        readOnlyRootFilesystem: true
         runAsGroup: 65532
         runAsNonRoot: true
         runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccount:
         annotations: {}
         name: ""

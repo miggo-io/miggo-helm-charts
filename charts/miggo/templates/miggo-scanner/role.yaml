@@ -2,48 +2,47 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: miggo-scanner-cluster-role
+  name: {{ include "miggo.fullname" . }}-scanner
 rules:
 - apiGroups: [""]
-  resources: ["pods", "nodes"]
+  resources: ["pods"]
   verbs: ["get", "list", "watch"]
 
 - apiGroups: [""]
-  resources:
-  {{- if .Values.miggoScanner.imagePullSecretScanning.enabled }}
-  - secrets
-  {{- end }}
-  - serviceaccounts
-  - namespaces
-  verbs: ["get", "list", "watch"]
+  resources: ["namespaces"]
+  verbs: ["list"]
 
-- apiGroups: ["apps"]
-  resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
-  verbs: ["get", "list", "watch"]
-
-- apiGroups: ["batch"]
-  resources: ["cronjobs", "jobs"]
-  verbs: ["get", "list", "watch"]
-
-- apiGroups: ["argoproj.io"]
-  resources: ["rollouts"]
-  verbs: ["get", "list", "watch"]
-
-{{- if eq .Values.config.platform "gke" }}
+# Registry auth reads a pod's service account and pull secrets by name.
 - apiGroups: [""]
-  resources: ["serviceaccounts/token"]
-  verbs: ["create"]
+  resources: ["serviceaccounts"]
+  verbs: ["get"]
+{{- if .Values.miggoScanner.imagePullSecretScanning.enabled }}
+
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get"]
 {{- end }}
+
+# Names the CronJob behind a Job's pods.
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["get"]
 
 ---
 
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  name: miggo-scanner-role
+  name: {{ include "miggo.fullname" . }}-scanner
   namespace: {{ include "miggo.namespace" . }}
 rules:
+# The image cache configmap. RBAC can't scope create by name.
 - apiGroups: [""]
   resources: ["configmaps"]
-  verbs: ["create", "get", "delete", "update"]
+  verbs: ["create"]
+
+- apiGroups: [""]
+  resources: ["configmaps"]
+  resourceNames: [{{ include "miggo-scanner.configMapCacheName" . | quote }}]
+  verbs: ["get", "update", "delete"]
 {{ end }}

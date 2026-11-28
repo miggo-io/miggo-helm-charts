@@ -65,6 +65,79 @@ tests:
       - notExists:
           path: spec.template.spec.securityContext
 
+  - it: scanner container drops every capability, blocks escalation and runs read-only under RuntimeDefault seccomp
+    template: templates/miggo-scanner/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+
+  - it: scanner unpacks images into a writable emptyDir at /tmp
+    template: templates/miggo-scanner/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].volumeMounts
+          content:
+            name: scan-tmp
+            mountPath: /tmp
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: scan-tmp
+            emptyDir: {}
+
+  - it: scanner keeps /tmp alongside registry credentials and extra volumes
+    template: templates/miggo-scanner/deployment.yaml
+    set:
+      miggoScanner.registryCredentials.secretName: regcreds
+      miggoScanner.volumes:
+        - name: extra
+          emptyDir: {}
+      miggoScanner.volumeMounts:
+        - name: extra
+          mountPath: /extra
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 3
+      - lengthEqual:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].volumeMounts
+          count: 3
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].volumeMounts
+          content:
+            name: scan-tmp
+            mountPath: /tmp
+
+  - it: scanner requests 7Gi of ephemeral storage for /tmp and sets no ephemeral-storage limit
+    template: templates/miggo-scanner/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].resources.requests.ephemeral-storage
+          value: 7Gi
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].resources.limits.ephemeral-storage
+
+  - it: scanner's ephemeral-storage request can be dropped
+    template: templates/miggo-scanner/deployment.yaml
+    set:
+      miggoScanner.resources.requests.ephemeral-storage: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].resources.requests.ephemeral-storage
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-scanner")].resources.requests.memory
+          value: 2Gi
+
   - it: collector main and init containers run as 65532 non-root, pod has fsGroup 65532
     template: templates/miggo-collector/deployment.yaml
     asserts:

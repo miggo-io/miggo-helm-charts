@@ -1,0 +1,203 @@
+suite: scanner rbac
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-scanner/role.yaml
+  - templates/miggo-scanner/rolebinding.yaml
+  - templates/miggo-scanner/deployment.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: the ClusterRole reads pods, lists namespaces and gets service accounts, secrets and jobs
+    template: templates/miggo-scanner/role.yaml
+    documentIndex: 0
+    asserts:
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: [""]
+              resources: ["namespaces"]
+              verbs: ["list"]
+            - apiGroups: [""]
+              resources: ["serviceaccounts"]
+              verbs: ["get"]
+            - apiGroups: [""]
+              resources: ["secrets"]
+              verbs: ["get"]
+            - apiGroups: ["batch"]
+              resources: ["jobs"]
+              verbs: ["get"]
+
+  - it: the ClusterRole has no secrets rule when imagePullSecretScanning is disabled
+    template: templates/miggo-scanner/role.yaml
+    documentIndex: 0
+    set:
+      miggoScanner.imagePullSecretScanning.enabled: false
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["pods"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: [""]
+              resources: ["namespaces"]
+              verbs: ["list"]
+            - apiGroups: [""]
+              resources: ["serviceaccounts"]
+              verbs: ["get"]
+            - apiGroups: ["batch"]
+              resources: ["jobs"]
+              verbs: ["get"]
+
+  - it: the ClusterRole is the same on gke, with no service account token rule
+    template: templates/miggo-scanner/role.yaml
+    documentIndex: 0
+    set:
+      config.platform: gke
+    asserts:
+      - lengthEqual:
+          path: rules
+          count: 5
+      - notContains:
+          path: rules
+          content:
+            apiGroups: [""]
+            resources: ["serviceaccounts/token"]
+            verbs: ["create"]
+
+  - it: the Role creates configmaps and only reads, updates and deletes the cache configmap
+    template: templates/miggo-scanner/role.yaml
+    documentIndex: 1
+    asserts:
+      - isKind:
+          of: Role
+      - equal:
+          path: metadata.namespace
+          value: miggo-space
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["configmaps"]
+              verbs: ["create"]
+            - apiGroups: [""]
+              resources: ["configmaps"]
+              resourceNames: ["miggo-cache"]
+              verbs: ["get", "update", "delete"]
+
+  - it: the Role's resourceNames and the scanner's --cache-cm-name follow cache.configMap.name
+    templates:
+      - templates/miggo-scanner/role.yaml
+      - templates/miggo-scanner/deployment.yaml
+    set:
+      miggoScanner.config.cache.configMap.name: custom-cache
+    asserts:
+      - equal:
+          path: rules[1].resourceNames
+          value: ["custom-cache"]
+        template: templates/miggo-scanner/role.yaml
+        documentIndex: 1
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --cache-cm-name=custom-cache
+        template: templates/miggo-scanner/deployment.yaml
+
+  - it: the ClusterRole, Role and both bindings are named after the release
+    templates:
+      - templates/miggo-scanner/role.yaml
+      - templates/miggo-scanner/rolebinding.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: miggo-scanner
+
+  - it: the bindings reference the release's roles and the scanner service account
+    template: templates/miggo-scanner/rolebinding.yaml
+    asserts:
+      - equal:
+          path: roleRef
+          value:
+            kind: ClusterRole
+            name: miggo-scanner
+            apiGroup: rbac.authorization.k8s.io
+        documentIndex: 0
+      - equal:
+          path: roleRef
+          value:
+            kind: Role
+            name: miggo-scanner
+            apiGroup: rbac.authorization.k8s.io
+        documentIndex: 1
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: miggo-scanner
+              namespace: miggo-space
+
+  - it: a second release gets its own roles, bindings and cache configmap
+    templates:
+      - templates/miggo-scanner/role.yaml
+      - templates/miggo-scanner/rolebinding.yaml
+    release:
+      name: other
+      namespace: other-space
+    asserts:
+      - equal:
+          path: metadata.name
+          value: other-scanner
+      - equal:
+          path: rules[1].resourceNames
+          value: ["other-cache"]
+        template: templates/miggo-scanner/role.yaml
+        documentIndex: 1
+
+  - it: fullnameOverride names the roles, the bindings' roleRefs and the cache configmap
+    templates:
+      - templates/miggo-scanner/role.yaml
+      - templates/miggo-scanner/rolebinding.yaml
+    set:
+      fullnameOverride: acme
+    asserts:
+      - equal:
+          path: metadata.name
+          value: acme-scanner
+      - equal:
+          path: roleRef.name
+          value: acme-scanner
+        template: templates/miggo-scanner/rolebinding.yaml
+      - equal:
+          path: rules[1].resourceNames
+          value: ["acme-cache"]
+        template: templates/miggo-scanner/role.yaml
+        documentIndex: 1
+
+  - it: the bindings follow a pre-existing service account
+    template: templates/miggo-scanner/rolebinding.yaml
+    set:
+      miggoScanner.serviceAccount.name: iac-scanner
+    asserts:
+      - equal:
+          path: subjects[0].name
+          value: iac-scanner
+
+  - it: no roles or bindings are rendered when the scanner is disabled
+    templates:
+      - templates/miggo-scanner/role.yaml
+      - templates/miggo-scanner/rolebinding.yaml
+    set:
+      miggoScanner.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
