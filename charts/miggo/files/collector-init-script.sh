@@ -194,9 +194,9 @@ generate_config() {
     log_info "Template: ${CONFIG_TEMPLATE_PATH}"
     log_info "Output: ${CONFIG_OUTPUT_PATH}"
 
-    # Create temporary file for safer operation
+    # Next to the output, on the same writable volume, so the final mv is an atomic rename.
     local temp_file
-    temp_file=$(mktemp) || {
+    temp_file=$(mktemp "${CONFIG_OUTPUT_PATH}.XXXXXX") || {
         log_error "Failed to create temporary file"
         return 1
     }

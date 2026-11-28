@@ -150,9 +150,13 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-collector |
 | miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false) |
 | miggoCollector.resources | object | `{"limits":{"cpu":"100m","memory":"500Mi"},"requests":{"cpu":"10m","memory":"200Mi"}}` | Resource requirements |
+| miggoCollector.securityContext.allowPrivilegeEscalation | bool | `false` |  |
+| miggoCollector.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
+| miggoCollector.securityContext.readOnlyRootFilesystem | bool | `true` |  |
 | miggoCollector.securityContext.runAsGroup | int | `65532` |  |
 | miggoCollector.securityContext.runAsNonRoot | bool | `true` |  |
 | miggoCollector.securityContext.runAsUser | int | `65532` |  |
+| miggoCollector.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | miggoCollector.service.annotations | object | `{}` | Service annotations |
 | miggoCollector.service.labels | object | `{}` | Service labels |
 | miggoCollector.service.ports | list | `[{"name":"http","port":4318,"protocol":"TCP","targetPort":4318},{"name":"grpc","port":4317,"protocol":"TCP","targetPort":4317}]` | Service ports |
@@ -448,6 +452,7 @@ curl http://localhost:6666/health
 
 4. **Pod Security Context** (`<component>.podSecurityContext` / `<component>.securityContext`)
    - Collector, watch and scanner run as `65532:65532` with `runAsNonRoot`; the collector pod sets `fsGroup: 65532` for its config handoff.
+   - The collector's containers also drop every capability, disallow privilege escalation, run under the `RuntimeDefault` seccomp profile and keep the root filesystem read-only. The init container renders the config into an emptyDir, and the main container mounts only the rendered `config.yaml` from it, read-only.
    - The runtime DaemonSet and its profiler run as `0:0` with `hostPID` and `privileged`, which grants the full capability set; an explicit `capabilities.add` is only meaningful once `privileged` is `false`.
    - Values merge into these defaults, so one key can be overridden on its own. Drop a default key by setting it to `null`, or set the whole block to `null` to render no security context at all.
    - `seccompProfile.type: RuntimeDefault` has no effect while `privileged` is true — Kubernetes always runs privileged containers `Unconfined`. It applies once `privileged` is `false`, where `SYS_ADMIN` and `SYS_PTRACE` unlock the syscalls the runtime's default profile gates behind them.

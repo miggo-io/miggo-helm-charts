@@ -68,6 +68,34 @@ tests:
           path: spec.template.spec.securityContext.fsGroup
           value: 65532
 
+  - it: collector main and init containers drop every capability, block escalation and run read-only under RuntimeDefault seccomp
+    template: templates/miggo-collector/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.initContainers[?(@.name == "collector-init-container")].securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+
   - it: runtime pod is pinned to explicit root and the container holds the sensor capabilities
     template: templates/miggo-runtime/daemonset.yaml
     asserts:

@@ -1,0 +1,135 @@
+suite: collector rbac and config handoff
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-collector/role.yaml
+  - templates/miggo-collector/deployment.yaml
+  - templates/miggo-collector/collector-config-cm.yaml
+  - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+  - templates/miggo-collector/heartbeat-debug-config-cm.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: the Role grants list and watch on the collector's kinds and get/update only on its own lease
+    template: templates/miggo-collector/role.yaml
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: ["coordination.k8s.io"]
+              resources: ["leases"]
+              verbs: ["create"]
+            - apiGroups: ["coordination.k8s.io"]
+              resources: ["leases"]
+              resourceNames: ["miggo-collector"]
+              verbs: ["get", "update"]
+            - apiGroups: [""]
+              resources: ["pods", "services", "endpoints", "replicationcontrollers", "resourcequotas", "limitranges", "persistentvolumeclaims", "events", "podtemplates", "serviceaccounts"]
+              verbs: ["list", "watch"]
+            - apiGroups: ["apps", "batch", "autoscaling"]
+              resources: ["*"]
+              verbs: ["list", "watch"]
+
+  - it: the k8s_cluster receiver's kinds are all readable
+    template: templates/miggo-collector/role.yaml
+    asserts:
+      - contains:
+          path: rules[2].resources
+          content: pods
+      - contains:
+          path: rules[2].resources
+          content: services
+      - contains:
+          path: rules[2].resources
+          content: replicationcontrollers
+      - contains:
+          path: rules[2].resources
+          content: resourcequotas
+      - contains:
+          path: rules[3].apiGroups
+          content: apps
+      - contains:
+          path: rules[3].apiGroups
+          content: batch
+      - contains:
+          path: rules[3].apiGroups
+          content: autoscaling
+
+  - it: secrets and configmaps are not readable
+    template: templates/miggo-collector/role.yaml
+    asserts:
+      - notContains:
+          path: rules[2].resources
+          content: secrets
+      - notContains:
+          path: rules[2].resources
+          content: configmaps
+      - notContains:
+          path: rules[2].resources
+          content: "*"
+
+  - it: the lease name follows the release fullname, as the k8s_leader_elector config does
+    template: templates/miggo-collector/role.yaml
+    set:
+      fullnameOverride: acme
+    asserts:
+      - equal:
+          path: rules[1].resourceNames
+          value: ["acme-collector"]
+
+  - it: the leader elector's lease name in the collector config matches the Role
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      fullnameOverride: acme
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: "lease_name: acme-collector\\n"
+
+  - it: no Role is rendered when the collector is disabled
+    template: templates/miggo-collector/role.yaml
+    set:
+      miggoCollector.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: the main container mounts only config.yaml, read-only
+    template: templates/miggo-collector/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].volumeMounts
+          content:
+            name: collector-config
+            mountPath: /etc/collector/config.yaml
+            subPath: config.yaml
+            readOnly: true
+      - notContains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].volumeMounts
+          content:
+            name: collector-config
+            mountPath: /etc/collector
+
+  - it: the init container mounts /etc/collector writable to render the config into it
+    template: templates/miggo-collector/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[?(@.name == "collector-init-container")].volumeMounts
+          content:
+            name: collector-config
+            mountPath: /etc/collector
+
+  - it: the init script creates its temp file next to the output instead of in /tmp
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["collector-init-script.sh"]
+          pattern: 'mktemp "\$\{CONFIG_OUTPUT_PATH\}\.XXXXXX"'
+      - notMatchRegex:
+          path: data["collector-init-script.sh"]
+          pattern: '\$\(mktemp\)'

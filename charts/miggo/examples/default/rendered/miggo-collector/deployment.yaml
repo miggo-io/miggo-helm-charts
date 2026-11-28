@@ -6,10 +6,10 @@ metadata:
   name: example-collector
   namespace: default
   labels:
-    helm.sh/chart: miggo-0.0.247
+    helm.sh/chart: miggo-0.0.248
     app.kubernetes.io/name: miggo-collector
     app.kubernetes.io/instance: example
-    app.kubernetes.io/version: "v26.1115.1"
+    app.kubernetes.io/version: "v26.1121.2"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -21,17 +21,17 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: ad02c0158df2cda750752c091feadf1cd98b0c270dc8deb699553aaee2b85175
+        checksum/config: e36479cdc0c1598bcce7f7db685d910b98472e4602115f89a02b859f1917a343
         checksum/diagnostic-config: 9cfe823f631c9d66a40e80ec1c850b6cf269578a34b184b8ba388a6d9e6e45ea
         checksum/heartbeat-debug-config: d72c105d89be1b4ee6569477f8b4a8f7efdf00a2919169c9787d4df141da0d46
         
       labels:
         component: collector
         miggo.io/app: example-collector
-        helm.sh/chart: miggo-0.0.247
+        helm.sh/chart: miggo-0.0.248
         app.kubernetes.io/name: miggo-collector
         app.kubernetes.io/instance: example
-        app.kubernetes.io/version: "v26.1115.1"
+        app.kubernetes.io/version: "v26.1121.2"
         app.kubernetes.io/managed-by: Helm
     spec:
       imagePullSecrets:
@@ -42,11 +42,18 @@ spec:
       serviceAccountName: example-collector
       initContainers:
         - name: collector-init-container
-          image: "registry.miggo.io/miggo/miggo-collector:v26.1115.1"
+          image: "registry.miggo.io/miggo/miggo-collector:v26.1121.2"
           securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh"]
           args:
@@ -73,10 +80,17 @@ spec:
       containers:
         - name: miggo-collector
           securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
-          image: "registry.miggo.io/miggo/miggo-collector:v26.1115.1"
+            seccompProfile:
+              type: RuntimeDefault
+          image: "registry.miggo.io/miggo/miggo-collector:v26.1121.2"
           imagePullPolicy: IfNotPresent
           args:
             - --config
@@ -118,7 +132,9 @@ spec:
             failureThreshold: 5
           volumeMounts:
           - name: collector-config
-            mountPath: /etc/collector
+            mountPath: /etc/collector/config.yaml
+            subPath: config.yaml
+            readOnly: true
           - name: heartbeat-debug-config
             mountPath: /etc/collector/heartbeat-debug.yaml
             subPath: heartbeat-debug.yaml
