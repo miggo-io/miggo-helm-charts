@@ -138,9 +138,6 @@ spec:
               cpu: 100m
               memory: 700Mi
           volumeMounts:
-          # The profiler's temp config; the root filesystem is read-only.
-          - name: runtime-tmp
-            mountPath: /tmp
           - name: debugfs
             mountPath: /sys/kernel/debug
             readOnly: true
@@ -153,8 +150,6 @@ spec:
       hostIPC: false
       hostPID: true
       volumes:
-      - name: runtime-tmp
-        emptyDir: {}
       - name: debugfs
         hostPath:
           path: /sys/kernel/debug

@@ -55,7 +55,7 @@ tests:
           count: 1
       - lengthEqual:
           path: spec.template.spec.volumes
-          count: 4
+          count: 3
       - lengthEqual:
           path: spec.template.spec.containers[0].volumeMounts
-          count: 4
+          count: 3
