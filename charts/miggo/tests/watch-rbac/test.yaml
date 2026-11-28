@@ -1,0 +1,128 @@
+suite: watch rbac
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-watch/role.yaml
+  - templates/miggo-watch/rolebinding.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: the ClusterRole only lists, plus one get on replicasets
+    template: templates/miggo-watch/role.yaml
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: ["apps"]
+              resources: ["deployments", "statefulsets", "replicasets"]
+              verbs: ["list"]
+            - apiGroups: [""]
+              resources: ["services", "pods", "serviceaccounts", "nodes", "namespaces", "persistentvolumes", "persistentvolumeclaims"]
+              verbs: ["list"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses", "ingressclasses", "networkpolicies"]
+              verbs: ["list"]
+            - apiGroups: ["gateway.networking.k8s.io"]
+              resources: ["gateways", "httproutes", "gatewayclasses"]
+              verbs: ["list"]
+            - apiGroups: ["apps"]
+              resources: ["daemonsets"]
+              verbs: ["list"]
+            - apiGroups: ["batch"]
+              resources: ["cronjobs", "jobs"]
+              verbs: ["list"]
+            - apiGroups: ["admissionregistration.k8s.io"]
+              resources: ["mutatingwebhookconfigurations", "validatingwebhookconfigurations"]
+              verbs: ["list"]
+            - apiGroups: ["argoproj.io"]
+              resources: ["rollouts"]
+              verbs: ["list"]
+            - apiGroups: ["apps"]
+              resources: ["replicasets"]
+              verbs: ["get"]
+
+  - it: the replicasets list stays when replica-set is excluded from the report
+    template: templates/miggo-watch/role.yaml
+    set:
+      miggoWatch.config.exclude: "pod,replica-set"
+    asserts:
+      - contains:
+          path: rules[0].resources
+          content: replicasets
+
+  - it: the ClusterRole and its binding are named after the release
+    template: templates/miggo-watch/role.yaml
+    asserts:
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: metadata.name
+          value: miggo-watch
+
+  - it: the binding references the release's ClusterRole and the watch service account
+    template: templates/miggo-watch/rolebinding.yaml
+    asserts:
+      - isKind:
+          of: ClusterRoleBinding
+      - equal:
+          path: metadata.name
+          value: miggo-watch
+      - equal:
+          path: roleRef
+          value:
+            kind: ClusterRole
+            name: miggo-watch
+            apiGroup: rbac.authorization.k8s.io
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: miggo-watch
+              namespace: miggo-space
+
+  - it: a second release gets its own ClusterRole and binding
+    templates:
+      - templates/miggo-watch/role.yaml
+      - templates/miggo-watch/rolebinding.yaml
+    release:
+      name: other
+      namespace: other-space
+    asserts:
+      - equal:
+          path: metadata.name
+          value: other-watch
+
+  - it: fullnameOverride names the ClusterRole, its binding and the roleRef
+    templates:
+      - templates/miggo-watch/role.yaml
+      - templates/miggo-watch/rolebinding.yaml
+    set:
+      fullnameOverride: acme
+    asserts:
+      - equal:
+          path: metadata.name
+          value: acme-watch
+
+  - it: the binding's roleRef follows fullnameOverride
+    template: templates/miggo-watch/rolebinding.yaml
+    set:
+      fullnameOverride: acme
+    asserts:
+      - equal:
+          path: roleRef.name
+          value: acme-watch
+
+  - it: no ClusterRole or binding is rendered when watch is disabled
+    templates:
+      - templates/miggo-watch/role.yaml
+      - templates/miggo-watch/rolebinding.yaml
+    set:
+      miggoWatch.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

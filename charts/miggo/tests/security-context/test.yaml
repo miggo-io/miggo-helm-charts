@@ -34,6 +34,22 @@ tests:
       - notExists:
           path: spec.template.spec.securityContext
 
+  - it: watch container drops every capability, blocks escalation and runs read-only under RuntimeDefault seccomp
+    template: templates/miggo-watch/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-watch")].securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+
   - it: scanner container runs as 65532 non-root, with no pod-level security context
     template: templates/miggo-scanner/deployment.yaml
     asserts:
