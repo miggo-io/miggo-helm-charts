@@ -218,19 +218,21 @@ tests:
           path: spec.template.spec.hostIPC
           value: false
 
-  - it: runtime writes its temp files to an emptyDir at /tmp
+  - it: runtime mounts only read-only host paths
     template: templates/miggo-runtime/daemonset.yaml
     asserts:
-      - contains:
+      - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].volumeMounts
-          content:
-            name: runtime-tmp
-            mountPath: /tmp
-      - contains:
-          path: spec.template.spec.volumes
-          content:
-            name: runtime-tmp
-            emptyDir: {}
+          value:
+            - name: debugfs
+              mountPath: /sys/kernel/debug
+              readOnly: true
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+              readOnly: true
+            - name: cgroupfs
+              mountPath: /cgroup
+              readOnly: true
 
   - it: runtime gets AppArmor as a field from Kubernetes 1.30
     template: templates/miggo-runtime/daemonset.yaml

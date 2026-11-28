@@ -157,8 +157,6 @@ tests:
       - equal:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].volumeMounts
           value:
-            - name: runtime-tmp
-              mountPath: /tmp
             - name: debugfs
               mountPath: /sys/kernel/debug
               readOnly: true
@@ -171,8 +169,6 @@ tests:
       - equal:
           path: spec.template.spec.volumes
           value:
-            - name: runtime-tmp
-              emptyDir: {}
             - name: debugfs
               hostPath:
                 path: /sys/kernel/debug
