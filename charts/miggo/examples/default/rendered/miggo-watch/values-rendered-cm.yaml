@@ -191,6 +191,8 @@ data:
           - CHECKPOINT_RESTORE
           - SYS_RESOURCE
           - SYS_ADMIN
+          - DAC_READ_SEARCH
+          - IPC_LOCK
           drop:
           - ALL
         privileged: false
