@@ -258,9 +258,13 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoScanner.resources.limits.memory | string | `"4Gi"` |  |
 | miggoScanner.resources.requests.cpu | string | `"1000m"` |  |
 | miggoScanner.resources.requests.memory | string | `"2Gi"` |  |
+| miggoScanner.securityContext.allowPrivilegeEscalation | bool | `false` |  |
+| miggoScanner.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
+| miggoScanner.securityContext.readOnlyRootFilesystem | bool | `true` |  |
 | miggoScanner.securityContext.runAsGroup | int | `65532` |  |
 | miggoScanner.securityContext.runAsNonRoot | bool | `true` |  |
 | miggoScanner.securityContext.runAsUser | int | `65532` |  |
+| miggoScanner.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | miggoScanner.serviceAccount.annotations | object | `{}` | Annotations to add to the chart-created ServiceAccount. Ignored when name is set (pre-existing SA). |
 | miggoScanner.serviceAccount.name | string | `""` | Name of a pre-existing ServiceAccount to use. When empty (default), the chart creates its own ServiceAccount. When set, the chart skips creation and uses this name — for when your IaC (e.g. Terraform + IRSA / EKS Pod Identity) owns the ServiceAccount lifecycle. |
 | miggoScanner.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
@@ -401,7 +405,7 @@ To upgrade the chart:
 helm upgrade miggo miggo-charts/miggo -f values.yaml --namespace miggo-space
 ```
 
-Watch's ClusterRole and ClusterRoleBinding are named `<release>-watch`. Upgrading from a chart that used the fixed names `miggo-watch-cluster-role` and `miggo-watch-cluster-rolebinding`, `helm upgrade` deletes the old objects after creating the new ones. Tools that render the chart and apply it without pruning, such as Argo CD with pruning off, leave the old objects behind; delete them by hand.
+Watch's and scanner's RBAC objects are named `<release>-watch` and `<release>-scanner`. Upgrading from a chart that used the fixed names `miggo-watch-cluster-role`, `miggo-watch-cluster-rolebinding`, `miggo-scanner-cluster-role`, `miggo-scanner-cluster-binding`, `miggo-scanner-role` and `miggo-scanner-role-binding`, `helm upgrade` deletes the old objects after creating the new ones. Tools that render the chart and apply it without pruning, such as Argo CD with pruning off, leave the old objects behind; delete them by hand.
 
 ## Uninstallation
 
@@ -458,7 +462,7 @@ curl http://localhost:6666/health
 
 4. **Pod Security Context** (`<component>.podSecurityContext` / `<component>.securityContext`)
    - Collector, watch and scanner run as `65532:65532` with `runAsNonRoot`; the collector pod sets `fsGroup: 65532` for its config handoff.
-   - The collector's and watch's containers also drop every capability, disallow privilege escalation, run under the `RuntimeDefault` seccomp profile and keep the root filesystem read-only. The collector's init container renders the config into an emptyDir, and the main container mounts only the rendered `config.yaml` from it, read-only.
+   - The collector's, watch's and scanner's containers also drop every capability, disallow privilege escalation, run under the `RuntimeDefault` seccomp profile and keep the root filesystem read-only. The collector's init container renders the config into an emptyDir, and the main container mounts only the rendered `config.yaml` from it, read-only. The scanner unpacks image layers into an emptyDir at `/tmp`.
    - The runtime DaemonSet and its profiler run as `0:0` with `hostPID` and `privileged`, which grants the full capability set; an explicit `capabilities.add` is only meaningful once `privileged` is `false`.
    - Values merge into these defaults, so one key can be overridden on its own. Drop a default key by setting it to `null`, or set the whole block to `null` to render no security context at all.
    - `seccompProfile.type: RuntimeDefault` has no effect while `privileged` is true — Kubernetes always runs privileged containers `Unconfined`. It applies once `privileged` is `false`, where `SYS_ADMIN` and `SYS_PTRACE` unlock the syscalls the runtime's default profile gates behind them.

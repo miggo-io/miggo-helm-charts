@@ -2,14 +2,14 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: miggo-scanner-cluster-binding
+  name: {{ include "miggo.fullname" . }}-scanner
 subjects:
 - kind: ServiceAccount
   name: {{ include "miggo-scanner.serviceAccountName" . }}
   namespace: {{ include "miggo.namespace" . }}
 roleRef:
   kind: ClusterRole
-  name: miggo-scanner-cluster-role
+  name: {{ include "miggo.fullname" . }}-scanner
   apiGroup: rbac.authorization.k8s.io
 
 ---
@@ -17,7 +17,7 @@ roleRef:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: miggo-scanner-role-binding
+  name: {{ include "miggo.fullname" . }}-scanner
   namespace: {{ include "miggo.namespace" . }}
 subjects:
 - kind: ServiceAccount
@@ -25,6 +25,6 @@ subjects:
   namespace: {{ include "miggo.namespace" . }}
 roleRef:
   kind: Role
-  name: miggo-scanner-role
+  name: {{ include "miggo.fullname" . }}-scanner
   apiGroup: rbac.authorization.k8s.io
 {{ end }}
