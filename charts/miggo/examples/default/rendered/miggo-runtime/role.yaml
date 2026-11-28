@@ -11,12 +11,8 @@ metadata:
     app.kubernetes.io/version: "v26.1121.2"
     app.kubernetes.io/managed-by: Helm
 rules:
-- apiGroups:
-  - ""
-  resources:
-  - pods
-  verbs:
-  - get
-  - watch
-  - list
+# One pod informer for the runtime's own node.
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["list", "watch"]
 

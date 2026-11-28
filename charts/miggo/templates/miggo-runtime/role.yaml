@@ -6,14 +6,10 @@ metadata:
   labels:
   {{- include "miggo.labels" . | nindent 4 }}
 rules:
-- apiGroups:
-  - ""
-  resources:
-  - pods
-  verbs:
-  - get
-  - watch
-  - list
+# One pod informer for the runtime's own node.
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["list", "watch"]
 {{- end }}
 
 {{- if and .Values.miggoRuntime.enabled (eq .Values.config.platform "openshift") }}

@@ -39,7 +39,24 @@ spec:
       containers:
         - name: miggo-runtime
           securityContext:
-            privileged: true
+            allowPrivilegeEscalation: false
+            appArmorProfile:
+              type: Unconfined
+            capabilities:
+              add:
+              - BPF
+              - PERFMON
+              - SYS_PTRACE
+              - SYSLOG
+              - CHECKPOINT_RESTORE
+              - SYS_RESOURCE
+              - SYS_ADMIN
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            seLinuxOptions:
+              type: spc_t
             seccompProfile:
               type: RuntimeDefault
           image: "registry.miggo.io/miggo/miggo-runtime:v26.1121.2"
@@ -121,6 +138,9 @@ spec:
               cpu: 100m
               memory: 700Mi
           volumeMounts:
+          # The profiler's temp config; the root filesystem is read-only.
+          - name: runtime-tmp
+            mountPath: /tmp
           - name: debugfs
             mountPath: /sys/kernel/debug
             readOnly: true
@@ -130,9 +150,11 @@ spec:
           - name: cgroupfs
             mountPath: /cgroup
             readOnly: true
-      hostIPC: true
+      hostIPC: false
       hostPID: true
       volumes:
+      - name: runtime-tmp
+        emptyDir: {}
       - name: debugfs
         hostPath:
           path: /sys/kernel/debug

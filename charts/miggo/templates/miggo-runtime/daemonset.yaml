@@ -26,6 +26,9 @@ spec:
   template:
     metadata:
       annotations:
+        {{- with (include "miggoRuntime.appArmorAnnotation" .) }}
+        container.apparmor.security.beta.kubernetes.io/miggo-runtime: {{ . }}
+        {{- end }}
         {{- if .Values.miggoRuntime.shield.config }}
         checksum/miggo-shield: {{ include (print $.Template.BasePath "/miggo-runtime/miggo-shield-cm.yaml") . | sha256sum }}
         {{- end }}
@@ -53,14 +56,14 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- include "miggoImagePullSecrets" . | nindent 8 }}
-      serviceAccountName: {{ include "miggo.serviceAccountName" . }}-runtime
+      serviceAccountName: {{ include "miggoRuntime.serviceAccountName" . }}
       {{- with .Values.miggoRuntime.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       containers:
         - name: miggo-runtime
-          {{- with .Values.miggoRuntime.securityContext }}
+          {{- with (include "miggoRuntime.securityContext" . | fromYaml) }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -196,6 +199,9 @@ spec:
           resources:
             {{- toYaml .Values.miggoRuntime.resources | nindent 12 }}
           volumeMounts:
+          # The profiler's temp config; the root filesystem is read-only.
+          - name: runtime-tmp
+            mountPath: /tmp
           - name: debugfs
             mountPath: /sys/kernel/debug
             readOnly: true
@@ -219,6 +225,8 @@ spec:
       hostIPC: {{ .Values.miggoRuntime.hostIPC }}
       hostPID: {{ .Values.miggoRuntime.hostPID }}
       volumes:
+      - name: runtime-tmp
+        emptyDir: {}
       - name: debugfs
         hostPath:
           path: /sys/kernel/debug
