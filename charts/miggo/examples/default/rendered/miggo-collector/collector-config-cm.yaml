@@ -204,9 +204,9 @@ data:
         log_info "Template: ${CONFIG_TEMPLATE_PATH}"
         log_info "Output: ${CONFIG_OUTPUT_PATH}"
     
-        # Create temporary file for safer operation
+        # Next to the output, on the same writable volume, so the final mv is an atomic rename.
         local temp_file
-        temp_file=$(mktemp) || {
+        temp_file=$(mktemp "${CONFIG_OUTPUT_PATH}.XXXXXX") || {
             log_error "Failed to create temporary file"
             return 1
         }
@@ -426,7 +426,7 @@ data:
                 new_value: Miggo Collector
               - action: add_label
                 new_label: chart_version
-                new_value: "0.0.247"
+                new_value: "0.0.248"
 
       batch/metrics:
         timeout: 10s
