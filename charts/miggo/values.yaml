@@ -434,14 +434,7 @@ miggoRuntime:
     readOnlyRootFilesystem: true
     capabilities:
       drop: [ALL]
-      add:
-        - BPF                 # eBPF maps and programs
-        - PERFMON             # perf events, kprobes, tracepoints and LSM programs
-        - SYS_PTRACE          # other processes' memory and maps
-        - SYSLOG              # kernel symbol addresses in /proc/kallsyms
-        - CHECKPOINT_RESTORE  # executables through /proc/<pid>/map_files
-        - SYS_RESOURCE        # the profiler's locked-memory limit
-        - SYS_ADMIN           # perf events on Ubuntu and Debian, BPF object lookups, MiggoShield uprobes
+      add: [BPF, PERFMON, SYS_PTRACE, SYSLOG, CHECKPOINT_RESTORE, SYS_RESOURCE, SYS_ADMIN]
     seccompProfile:
       type: RuntimeDefault
     # Container runtimes' default AppArmor profile blocks tracing other pods. Kubernetes before 1.30 gets it as an annotation.
