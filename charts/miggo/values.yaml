@@ -567,6 +567,12 @@ miggoCollector:
     runAsNonRoot: true
     runAsUser: 65532
     runAsGroup: 65532
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
   # -- Number of replicas to run (relevant only if instancePerNode: false)
   replicas: 1
   # -- Run an instance per node

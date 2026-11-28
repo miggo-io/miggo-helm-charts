@@ -183,7 +183,9 @@ spec:
             failureThreshold: {{ coalesce .Values.miggoCollector.probes.failureThreshold .Values.probes.failureThreshold }}
           volumeMounts:
           - name: collector-config
-            mountPath: /etc/collector
+            mountPath: /etc/collector/config.yaml
+            subPath: config.yaml
+            readOnly: true
           - name: heartbeat-debug-config
             mountPath: /etc/collector/heartbeat-debug.yaml
             subPath: heartbeat-debug.yaml
