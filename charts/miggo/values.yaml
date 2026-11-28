@@ -172,6 +172,12 @@ miggoWatch:
     runAsNonRoot: true
     runAsUser: 65532
     runAsGroup: 65532
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
   # -- Component-specific labels
   labels: {}
   # -- Component-specific annotations

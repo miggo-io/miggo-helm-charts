@@ -2,37 +2,42 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: miggo-watch-cluster-role
+  name: {{ include "miggo.fullname" . }}-watch
 rules:
 - apiGroups: ["apps"]
   resources: ["deployments", "statefulsets", "replicasets"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: [""]
   resources: ["services", "pods", "serviceaccounts", "nodes", "namespaces", "persistentvolumes", "persistentvolumeclaims"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: ["networking.k8s.io"]
   resources: ["ingresses", "ingressclasses", "networkpolicies"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: ["gateway.networking.k8s.io"]
   resources: ["gateways", "httproutes", "gatewayclasses"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: ["apps"]
   resources: ["daemonsets"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: ["batch"]
   resources: ["cronjobs", "jobs"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: ["admissionregistration.k8s.io"]
   resources: ["mutatingwebhookconfigurations", "validatingwebhookconfigurations"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
 
 - apiGroups: ["argoproj.io"]
   resources: ["rollouts"]
-  verbs: ["get", "list", "watch"]
+  verbs: ["list"]
+
+# Picks the winning ReplicaSet when a Deployment has pods from more than one.
+- apiGroups: ["apps"]
+  resources: ["replicasets"]
+  verbs: ["get"]
 {{ end }}

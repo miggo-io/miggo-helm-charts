@@ -20,7 +20,7 @@ tests:
           of: ClusterRole
       - equal:
           path: metadata.name
-          value: miggo-watch-cluster-role
+          value: miggo-watch
       - equal:
           path: rules[7].apiGroups
           value: ["argoproj.io"]
@@ -29,7 +29,7 @@ tests:
           value: ["rollouts"]
       - equal:
           path: rules[7].verbs
-          value: ["get", "list", "watch"]
+          value: ["list"]
 
   - it: scanner ClusterRole can get rollouts
     template: templates/miggo-scanner/role.yaml
