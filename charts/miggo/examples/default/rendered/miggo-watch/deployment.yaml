@@ -21,7 +21,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/values: 21efb037cf4bae2f8d3abaa892f597c58a668e2d50c7972e698af4d05beb6a97
+        checksum/values: 8c6ada5c40eac896d3977d671a4d67f0f66d11eb07f6abc7680eba5d7a15ceb0
       labels:
         component: miggo-watch
         helm.sh/chart: miggo-0.0.248
@@ -38,9 +38,16 @@ spec:
       containers:
         - name: miggo-watch
           securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
           image: "registry.miggo.io/miggo/miggo-watch:v26.1121.2"
           imagePullPolicy: IfNotPresent
           args:
