@@ -95,6 +95,20 @@ tests:
         template: templates/miggo-runtime/rolebinding.yaml
         documentIndex: 1
 
+  - it: on OpenShift the SCC binding follows serviceAccount.name
+    template: templates/miggo-runtime/rolebinding.yaml
+    documentIndex: 1
+    set:
+      config.platform: openshift
+      serviceAccount.name: sensors
+    asserts:
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: sensors-runtime
+              namespace: miggo-space
+
   - it: no runtime RBAC is rendered when the runtime is disabled
     templates:
       - templates/miggo-runtime/role.yaml

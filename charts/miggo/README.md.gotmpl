@@ -168,6 +168,22 @@ helm upgrade miggo miggo-charts/miggo -f values.yaml --namespace miggo-space
 
 Watch's and scanner's RBAC objects are named `<release>-watch` and `<release>-scanner`. Upgrading from a chart that used the fixed names `miggo-watch-cluster-role`, `miggo-watch-cluster-rolebinding`, `miggo-scanner-cluster-role`, `miggo-scanner-cluster-binding`, `miggo-scanner-role` and `miggo-scanner-role-binding`, `helm upgrade` deletes the old objects after creating the new ones. Tools that render the chart and apply it without pruning, such as Argo CD with pruning off, leave the old objects behind; delete them by hand.
 
+The runtime's ServiceAccount is `<serviceAccount.name>-runtime`, the name its DaemonSet already used. With `serviceAccount.name` set, delete a hand-made ServiceAccount of that name before upgrading, or Helm refuses to adopt it.
+
+The runtime runs unprivileged from this chart version on. That needs the runtime image the chart ships, or a later one. With `miggoRuntime.image.tag` or `fullPath` pinned to an older image, run it privileged:
+
+```yaml
+miggoRuntime:
+  securityContext:
+    privileged: true
+    readOnlyRootFilesystem: null
+    capabilities: null
+    appArmorProfile: null
+    seLinuxOptions: null
+```
+
+When rendering the chart without a cluster (`helm template`, Argo CD, kustomize), pass the target's `--kube-version`: the runtime's AppArmor setting is a field from Kubernetes 1.30 and an annotation before it.
+
 ## Uninstallation
 
 To uninstall the chart:
@@ -224,9 +240,9 @@ curl http://localhost:6666/health
 4. **Pod Security Context** (`<component>.podSecurityContext` / `<component>.securityContext`)
    - Collector, watch and scanner run as `65532:65532` with `runAsNonRoot`; the collector pod sets `fsGroup: 65532` for its config handoff.
    - The collector's, watch's and scanner's containers also drop every capability, disallow privilege escalation, run under the `RuntimeDefault` seccomp profile and keep the root filesystem read-only. The collector's init container renders the config into an emptyDir, and the main container mounts only the rendered `config.yaml` from it, read-only. The scanner unpacks image layers into an emptyDir at `/tmp`.
-   - The runtime DaemonSet runs as `0:0` with `hostPID`, unprivileged. It drops every capability and adds back the seven it uses (`BPF`, `PERFMON`, `SYS_PTRACE`, `SYSLOG`, `CHECKPOINT_RESTORE`, `SYS_RESOURCE`, `SYS_ADMIN`), disallows privilege escalation, and runs under `RuntimeDefault` seccomp with a read-only root and nothing writable mounted. To trace other pods it runs AppArmor `Unconfined` (as the pod annotation before Kubernetes 1.30) and SELinux `spc_t`, which is ignored where SELinux is off. PodSecurity `baseline` rejects `hostPID`, the added capabilities and `spc_t`, so the sensor namespace needs `privileged`.
+   - The runtime DaemonSet runs as `0:0` with `hostPID`, unprivileged. It drops every capability and adds back the seven it uses (`BPF`, `PERFMON`, `SYS_PTRACE`, `SYSLOG`, `CHECKPOINT_RESTORE`, `SYS_RESOURCE`, `SYS_ADMIN`), disallows privilege escalation, and runs under `RuntimeDefault` seccomp with a read-only root and nothing writable mounted. To trace other pods it runs AppArmor `Unconfined` (as the pod annotation before Kubernetes 1.30) and SELinux `spc_t`, which is ignored where SELinux is off. PodSecurity `baseline` rejects `hostPID`, `hostPath` volumes, the added capabilities, AppArmor `Unconfined` and `spc_t`, so the sensor namespace needs `privileged`.
    - Values merge into these defaults, so one key can be overridden on its own. Drop a default key by setting it to `null`, or set the whole block to `null` to render no security context at all.
-   - Setting the runtime's `privileged: true` brings back every capability and device and skips seccomp, AppArmor and SELinux confinement.
+   - Setting the runtime's `privileged: true` brings back every capability and device and skips seccomp, AppArmor and SELinux confinement; the chart then leaves out `allowPrivilegeEscalation`, which the API rejects beside it. See Upgrade for the full block.
 
 ---
 
