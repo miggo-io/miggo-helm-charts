@@ -345,6 +345,8 @@ miggoScanner:
     requests:
       cpu: 1000m
       memory: 2Gi
+      # The /tmp emptyDir holds the image being scanned, uncompressed. A request, not a limit: scans may go over it.
+      ephemeral-storage: 7Gi
 
   probes:
     # -- Override global probes.timeoutSeconds for miggo-scanner
