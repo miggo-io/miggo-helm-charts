@@ -1,0 +1,72 @@
+suite: gke critical pods quota
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/critical-pods-resourcequota.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: the quota scopes the release namespace to the system-*-critical priority classes
+    asserts:
+      - isKind:
+          of: ResourceQuota
+      - equal:
+          path: metadata.name
+          value: miggo-critical-pods
+      - equal:
+          path: metadata.namespace
+          value: miggo-space
+      - equal:
+          path: spec.scopeSelector.matchExpressions
+          value:
+            - operator: In
+              scopeName: PriorityClass
+              values:
+                - system-node-critical
+                - system-cluster-critical
+
+  - it: renders on gke whenever the collector or the runtime runs
+    template: templates/critical-pods-resourcequota.yaml
+    set:
+      miggoCollector.enabled: true
+      miggoRuntime.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: renders on gke for the runtime alone
+    set:
+      miggoCollector.enabled: false
+      miggoRuntime.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: renders nothing on gke when neither the collector nor the runtime runs
+    set:
+      miggoCollector.enabled: false
+      miggoRuntime.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders nothing off gke
+    set:
+      config.platform: ""
+      miggoRuntime.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: follows namespaceOverride
+    set:
+      namespaceOverride: sensors
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: sensors
