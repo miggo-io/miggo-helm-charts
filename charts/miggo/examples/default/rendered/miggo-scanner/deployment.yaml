@@ -37,9 +37,16 @@ spec:
       containers:
         - name: miggo-scanner
           securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            readOnlyRootFilesystem: true
             runAsGroup: 65532
             runAsNonRoot: true
             runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
           image: "registry.miggo.io/miggo/miggo-scanner:v26.1121.2"
           imagePullPolicy: IfNotPresent
           args:
@@ -104,8 +111,13 @@ spec:
               cpu: 1000m
               memory: 2Gi
           volumeMounts:
+          # Image layers unpack here; the root filesystem is read-only.
+          - name: scan-tmp
+            mountPath: /tmp
           
       volumes:
+      - name: scan-tmp
+        emptyDir: {}
       
       nodeSelector:
         kubernetes.io/os: linux

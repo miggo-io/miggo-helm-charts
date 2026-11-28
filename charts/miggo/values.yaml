@@ -247,13 +247,19 @@ miggoScanner:
     runAsNonRoot: true
     runAsUser: 65532
     runAsGroup: 65532
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
   # -- Enable resolution of imagePullSecrets for scanning images from
   # -- private container registries. When enabled, the scanner's
-  # -- ClusterRole grants get/list/watch on Kubernetes Secrets so it can
-  # -- authenticate to private registries that workloads reference via
-  # -- imagePullSecrets on pods or service accounts. Disable on clusters
-  # -- that don't use imagePullSecrets or that prefer not to grant the
-  # -- sensor cluster-wide secrets-read; the scanner falls back to
+  # -- ClusterRole grants get on Kubernetes Secrets, so it can read the
+  # -- pull secrets that workloads reference via imagePullSecrets on pods
+  # -- or service accounts, by name. Disable on clusters that don't use
+  # -- imagePullSecrets or that prefer not to grant the sensor
+  # -- cluster-wide secrets-read; the scanner falls back to
   # -- anonymous + creds-helpers auth and emits a warning per affected
   # -- pod in its logs.
   imagePullSecretScanning:
