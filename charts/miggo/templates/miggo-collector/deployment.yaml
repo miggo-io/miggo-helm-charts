@@ -45,6 +45,9 @@ spec:
         component: collector
         miggo.io/app: {{ include "miggo.fullname" . }}-collector
         {{- include "miggo-collector.labels" . | nindent 8 }}
+        {{- if .Values.pprof.port }}
+        miggo.io/pprof-port: {{ .Values.pprof.port | quote }}
+        {{- end }}
         {{- with .Values.podLabels }}
         {{- tpl (toYaml .) $ | nindent 8 }}
         {{- end }}

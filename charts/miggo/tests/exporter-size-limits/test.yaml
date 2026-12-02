@@ -1,0 +1,135 @@
+suite: exporter size limits
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-collector/collector-config-cm.yaml
+  - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: should send logs through their own exporter, queued and batched by size
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs:\n      receivers:\n        - otlp\n      exporters:\n        - otlp_http/logs\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs/self:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/logs\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'otlp_http/logs:\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 33554432\n\s+batch:\n\s+flush_timeout: 10s\n\s+min_size: 4194304\n\s+max_size: 25165824\n'
+
+  - it: should send profiles through their own exporter, queued by size and never split
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'otlp_http/profiles:\n\s+profiles_endpoint: \S+/v1development/profiles\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 33554432\n\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'profiles:\n\s+receivers:\n\s+- otlp\n\s+exporters:\n\s+- otlp_http/profiles\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http:\n    traces_endpoint: \S+\n    metrics_endpoint: \S+\n    logs_endpoint: \S+\n    profiles_endpoint: \S+\n'
+
+  - it: should leave batching of logs and metrics to their exporters, and keep traces as they were
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^\s+- batch/(logs|metrics)$'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    traces:\n      receivers:\n        - otlp\n      processors:\n        - batch/traces\n      exporters:\n        - otlp_http\n'
+
+  - it: should apply mTLS to the profiles exporter too
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      config.mtls.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/profiles:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
+
+  - it: should queue diagnostic profiles by size
+    template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: 'otlp_http/diagnostics:\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 16777216\n'
+
+  - it: should append extra processors to every pipeline
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      miggoCollector.extraProcessorNames: [memory_limiter]
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/sensors:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/collector:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/k8s:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    traces:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs\/self:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+
+  - it: should render no processors key in pipelines that have only extra processors, when there are none
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^      processors:\n      exporters:'
+
+  - it: should send metrics through their own exporter with a smaller queue
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/metrics:\n    metrics_endpoint: \S+/v1/metrics\n(?:    .*\n)*?    sending_queue:\n      sizer: bytes\n      queue_size: 8388608\n      batch:\n        flush_timeout: 10s\n        min_size: 1048576\n        max_size: 4194304\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/sensors:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/collector:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/k8s:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+
+  - it: should leave otlp_http unbatched and unqueued by size, for extra pipelines and traces
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http:\n(?:    .*\n)*?    sending_queue:'
+
+  - it: should keep every endpoint on otlp_http for extra pipelines that export metrics or profiles through it
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      miggoCollector.extraPipelines:
+        metrics/custom:
+          receivers: [otlp]
+          exporters: [otlp_http]
+        profiles/custom:
+          receivers: [otlp]
+          exporters: [otlp_http]
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http:\n    traces_endpoint: \S+/v1/traces\n    metrics_endpoint: \S+/v1/metrics\n    logs_endpoint: \S+/v1/logs\n    profiles_endpoint: \S+/v1development/profiles\n'
+

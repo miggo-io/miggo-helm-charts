@@ -28,6 +28,21 @@ tests:
               +metrics_endpoint: https://collector\.miggo\.io/v1/metrics
               +logs_endpoint: https://collector\.miggo\.io/v1/logs
               +profiles_endpoint: https://collector\.miggo\.io/v1development/profiles.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/profiles:
+              +profiles_endpoint: https://collector\.miggo\.io/v1development/profiles.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/metrics:
+              +metrics_endpoint: https://collector\.miggo\.io/v1/metrics.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/logs:
+              +logs_endpoint: https://collector\.miggo\.io/v1/logs.*
 
   - it: should set AUTH_BASE_URL from config.authUrl default
     template: templates/miggo-collector/deployment.yaml
@@ -54,6 +69,21 @@ tests:
               +metrics_endpoint: https://my-collector\.example\.com/v1/metrics
               +logs_endpoint: https://my-collector\.example\.com/v1/logs
               +profiles_endpoint: https://my-collector\.example\.com/v1development/profiles.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/profiles:
+              +profiles_endpoint: https://my-collector\.example\.com/v1development/profiles.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/metrics:
+              +metrics_endpoint: https://my-collector\.example\.com/v1/metrics.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/logs:
+              +logs_endpoint: https://my-collector\.example\.com/v1/logs.*
 
   - it: should propagate custom config.authUrl to AUTH_BASE_URL
     template: templates/miggo-collector/deployment.yaml

@@ -6,10 +6,10 @@ metadata:
   name: example-scanner
   namespace: default
   labels:
-    helm.sh/chart: miggo-0.0.248
+    helm.sh/chart: miggo-0.0.249
     app.kubernetes.io/name: miggo
     app.kubernetes.io/instance: example
-    app.kubernetes.io/version: "v26.1121.2"
+    app.kubernetes.io/version: "v26.1129.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -23,10 +23,10 @@ spec:
       annotations:
       labels:
         component: miggo-scanner
-        helm.sh/chart: miggo-0.0.248
+        helm.sh/chart: miggo-0.0.249
         app.kubernetes.io/name: miggo-scanner
         app.kubernetes.io/instance: example
-        app.kubernetes.io/version: "v26.1121.2"
+        app.kubernetes.io/version: "v26.1129.1"
         app.kubernetes.io/managed-by: Helm
         miggo.io/pprof-port: "6050"
     spec:
@@ -47,7 +47,7 @@ spec:
             runAsUser: 65532
             seccompProfile:
               type: RuntimeDefault
-          image: "registry.miggo.io/miggo/miggo-scanner:v26.1121.2"
+          image: "registry.miggo.io/miggo/miggo-scanner:v26.1129.1"
           imagePullPolicy: IfNotPresent
           args:
             - --platform=kubernetes
@@ -60,7 +60,7 @@ spec:
             - --metric-otlp-endpoint=http://miggo-collector.default.svc.cluster.local:4318
             - --metric-tls-skip-verify=false
             - --metric-interval=60s
-            - --chart-version=0.0.248
+            - --chart-version=0.0.249
             - --queue-size=10000
             
             - --cache-flush-interval=168h

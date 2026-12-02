@@ -22,7 +22,7 @@ healthcheck:
   port: 6666
 
 pprof:
-  # -- Port to expose pprof HTTP endpoints on for Scanner, Watch, and Runtime. 0 disables pprof entirely.
+  # -- Port to expose pprof HTTP endpoints on for Scanner, Watch, Runtime and Collector. 0 disables pprof entirely.
   port: 6050
   # -- Separate pprof port for the Profiler sidecar container, which shares the
   # Runtime pod's network namespace and therefore cannot reuse pprof.port.

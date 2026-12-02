@@ -17,6 +17,9 @@ data:
         {{- end }}
         namespaces:
           - {{ include "miggo.namespace" . }}
+      # Serves the Collector's own profiles to the receivers below; it profiles nothing until one asks.
+      pprof:
+        endpoint: 0.0.0.0:{{ .Values.pprof.port }}
 
     receivers:
       receiver_creator/diagnostics:
@@ -75,6 +78,9 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        sending_queue:
+          sizer: bytes
+          queue_size: 16777216
 
     service:
       pipelines:

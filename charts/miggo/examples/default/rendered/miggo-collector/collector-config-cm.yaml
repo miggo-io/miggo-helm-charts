@@ -426,7 +426,7 @@ data:
                 new_value: Miggo Collector
               - action: add_label
                 new_label: chart_version
-                new_value: "0.0.248"
+                new_value: "0.0.249"
 
       batch/metrics:
         timeout: 10s
@@ -493,6 +493,39 @@ data:
         auth:
           authenticator: oauth2client
 
+      otlp_http/logs:
+        logs_endpoint: https://collector.miggo.io/v1/logs
+        auth:
+          authenticator: oauth2client
+        sending_queue:
+          sizer: bytes
+          queue_size: 33554432
+          batch:
+            flush_timeout: 10s
+            min_size: 4194304
+            max_size: 25165824
+
+      otlp_http/metrics:
+        metrics_endpoint: https://collector.miggo.io/v1/metrics
+        auth:
+          authenticator: oauth2client
+        sending_queue:
+          sizer: bytes
+          queue_size: 8388608
+          batch:
+            flush_timeout: 10s
+            min_size: 1048576
+            max_size: 4194304
+
+      # Profiles are never split: splitting copies their shared dictionary into every part.
+      otlp_http/profiles:
+        profiles_endpoint: https://collector.miggo.io/v1development/profiles
+        auth:
+          authenticator: oauth2client
+        sending_queue:
+          sizer: bytes
+          queue_size: 33554432
+
     service:
       telemetry:
         resource:
@@ -522,39 +555,36 @@ data:
         - oauth2client
         - k8s_leader_elector
         - k8s_observer
+        - pprof
       pipelines:
         profiles:
           receivers:
             - otlp
           exporters:
-            - otlp_http
+            - otlp_http/profiles
         metrics/sensors:
           receivers:
             - otlp
-          processors:
-            - batch/metrics
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
         metrics/collector:
           receivers:
             - prometheus
           processors:
-            - batch/metrics
             - metrics_transform
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
 
         metrics/k8s:
           receivers:
             - k8s_cluster
           processors:
-            - batch/metrics
             - transform/k8s_metric
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
 
         traces:
           receivers:
@@ -566,18 +596,15 @@ data:
         logs:
           receivers:
             - otlp
-          processors:
-            - batch/logs
           exporters:
-            - otlp_http
+            - otlp_http/logs
         logs/self:
           receivers:
             - otlp
           processors:
             - filter/self-logs
             - transform/collector-self-logs
-            - batch/logs
           exporters:
-            - otlp_http
+            - otlp_http/logs
 
 

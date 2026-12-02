@@ -16,6 +16,9 @@ data:
         node: "${env:NODE_NAME}"
         namespaces:
           - default
+      # Serves the Collector's own profiles to the receivers below; it profiles nothing until one asks.
+      pprof:
+        endpoint: 0.0.0.0:6050
 
     receivers:
       receiver_creator/diagnostics:
@@ -55,6 +58,9 @@ data:
         profiles_endpoint: https://collector.miggo.io/v1development/profiles
         auth:
           authenticator: oauth2client
+        sending_queue:
+          sizer: bytes
+          queue_size: 16777216
 
     service:
       pipelines:

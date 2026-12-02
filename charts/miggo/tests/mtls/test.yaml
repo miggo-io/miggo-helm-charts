@@ -92,7 +92,19 @@ tests:
       - template: templates/miggo-collector/collector-config-cm.yaml
         matchRegex:
           path: data["config-template.yaml"]
-          pattern: "cert_file: /etc/collector/mtls/tls\\.crt"
+          pattern: '(?m)^  otlp_http:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
+      - template: templates/miggo-collector/collector-config-cm.yaml
+        matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/profiles:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
+      - template: templates/miggo-collector/collector-config-cm.yaml
+        matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/metrics:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
+      - template: templates/miggo-collector/collector-config-cm.yaml
+        matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/logs:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
       - template: templates/miggo-collector/collector-config-cm.yaml
         matchRegex:
           path: data["config-template.yaml"]
