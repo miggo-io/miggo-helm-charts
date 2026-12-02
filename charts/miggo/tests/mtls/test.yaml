@@ -100,6 +100,10 @@ tests:
       - template: templates/miggo-collector/collector-config-cm.yaml
         matchRegex:
           path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/metrics:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
+      - template: templates/miggo-collector/collector-config-cm.yaml
+        matchRegex:
+          path: data["config-template.yaml"]
           pattern: "insecure_skip_verify: true"
 
   - it: consumes an existing secret by name without creating one

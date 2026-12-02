@@ -12,7 +12,7 @@ values:
   - values.yaml
 
 tests:
-  - it: should queue and batch logs, metrics and traces by size
+  - it: should queue and batch logs and traces by size
     template: templates/miggo-collector/collector-config-cm.yaml
     asserts:
       - matchRegex:
@@ -30,7 +30,7 @@ tests:
           pattern: 'profiles:\n\s+receivers:\n\s+- otlp\n\s+exporters:\n\s+- otlp_http/profiles\n'
       - notMatchRegex:
           path: data["config-template.yaml"]
-          pattern: 'otlp_http:\n\s+traces_endpoint: \S+\n\s+metrics_endpoint: \S+\n\s+logs_endpoint: \S+\n\s+profiles_endpoint'
+          pattern: '(?m)^  otlp_http:\n(?:    .*\n)*?    (metrics|profiles)_endpoint'
 
   - it: should leave batching to the exporter in every pipeline
     template: templates/miggo-collector/collector-config-cm.yaml
@@ -85,3 +85,20 @@ tests:
       - notMatchRegex:
           path: data["config-template.yaml"]
           pattern: '(?m)^      processors:\n      exporters:'
+
+  - it: should send metrics through their own exporter with a smaller queue
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http/metrics:\n    metrics_endpoint: \S+/v1/metrics\n(?:    .*\n)*?    sending_queue:\n      sizer: bytes\n      queue_size: 8388608\n      batch:\n        flush_timeout: 10s\n        min_size: 1048576\n        max_size: 4194304\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/sensors:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/collector:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/k8s:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+

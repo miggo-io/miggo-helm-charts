@@ -487,7 +487,6 @@ data:
 
       otlp_http:
         traces_endpoint: https://collector.miggo.io/v1/traces
-        metrics_endpoint: https://collector.miggo.io/v1/metrics
         logs_endpoint: https://collector.miggo.io/v1/logs
         auth:
           authenticator: oauth2client
@@ -498,6 +497,18 @@ data:
             flush_timeout: 10s
             min_size: 4194304
             max_size: 25165824
+
+      otlp_http/metrics:
+        metrics_endpoint: https://collector.miggo.io/v1/metrics
+        auth:
+          authenticator: oauth2client
+        sending_queue:
+          sizer: bytes
+          queue_size: 8388608
+          batch:
+            flush_timeout: 10s
+            min_size: 1048576
+            max_size: 4194304
 
       # Profiles are never split: splitting copies their shared dictionary into every part.
       otlp_http/profiles:
@@ -549,7 +560,7 @@ data:
             - otlp
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
         metrics/collector:
           receivers:
             - prometheus
@@ -557,7 +568,7 @@ data:
             - metrics_transform
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
 
         metrics/k8s:
           receivers:
@@ -566,7 +577,7 @@ data:
             - transform/k8s_metric
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
 
         traces:
           receivers:
