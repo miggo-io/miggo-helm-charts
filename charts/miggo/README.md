@@ -331,7 +331,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | pprof.cpu.period | int | `10` | Duration of each blocking CPU profile collection in seconds (passed as ?seconds=N to the pprof HTTP endpoint). Must be an integer. |
 | pprof.memory.enabled | bool | `true` | Enable heap profile scraping by the Collector's diagnostic pipeline |
 | pprof.memory.interval | string | `"1m"` | How often to collect a heap snapshot |
-| pprof.port | int | `6050` | Port to expose pprof HTTP endpoints on for Scanner, Watch, and Runtime. 0 disables pprof entirely. |
+| pprof.port | int | `6050` | Port to expose pprof HTTP endpoints on for Scanner, Watch, Runtime and Collector. 0 disables pprof entirely. |
 | pprof.profilerPort | int | `6051` | Separate pprof port for the Profiler sidecar container, which shares the Runtime pod's network namespace and therefore cannot reuse pprof.port. 0 disables profiler pprof. |
 | priorityClassName | string | `""` | Priority class name for all pods |
 | probes.failureThreshold | int | `5` | Failure threshold for liveness and readiness probes across all components |

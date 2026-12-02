@@ -16,6 +16,9 @@ data:
         node: "${env:NODE_NAME}"
         namespaces:
           - default
+      # Serves the Collector's own profiles to the receivers below; it profiles nothing until one asks.
+      pprof:
+        endpoint: 0.0.0.0:6050
 
     receivers:
       receiver_creator/diagnostics:

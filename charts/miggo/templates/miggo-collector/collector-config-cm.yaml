@@ -201,6 +201,7 @@ data:
         - k8s_leader_elector
         {{- if .Values.pprof.port }}
         - k8s_observer
+        - pprof
         {{- end }}
         {{- range .Values.miggoCollector.extraExtensionNames }}
         - {{ . }}
