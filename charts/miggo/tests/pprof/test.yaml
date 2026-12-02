@@ -275,7 +275,7 @@ tests:
           path: data["diagnostic-pprof.yaml"]
           pattern: 'save_to_file|block_profile_fraction|mutex_profile_fraction'
 
-  - it: should scrape heap profiles only when CPU profiling is off
+  - it: should scrape labelled pods, the Collector included, for heap only when CPU profiling is off
     template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
     set:
       pprof.port: 6060
@@ -289,7 +289,7 @@ tests:
           path: data["diagnostic-pprof.yaml"]
           pattern: "pprof/cpu"
 
-  - it: should scrape no heap profiles when memory profiling is off
+  - it: should scrape labelled pods, the Collector included, for CPU only when memory profiling is off
     template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
     set:
       pprof.port: 6060

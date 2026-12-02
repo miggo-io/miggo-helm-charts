@@ -153,8 +153,6 @@ data:
       prometheus:
         endpoint: 0.0.0.0:8889
 
-      # Queues and batches are measured in bytes: a request up to 20 MiB (the OTLP receiver's limit) always
-      # fits in a batch, and every batch stays under the 32 MiB the Miggo collector accepts.
       otlp_http:
         traces_endpoint: {{ include "collectorUrl" . }}/v1/traces
         metrics_endpoint: {{ include "collectorUrl" . }}/v1/metrics
