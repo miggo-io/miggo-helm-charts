@@ -153,10 +153,30 @@ data:
       prometheus:
         endpoint: 0.0.0.0:8889
 
+      # Queues and batches are measured in bytes: a request up to 20 MiB (the OTLP receiver's limit) always
+      # fits in a batch, and every batch stays under the 32 MiB the Miggo collector accepts.
       otlp_http:
         traces_endpoint: {{ include "collectorUrl" . }}/v1/traces
         metrics_endpoint: {{ include "collectorUrl" . }}/v1/metrics
         logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
+        auth:
+          authenticator: oauth2client
+        {{- if .Values.config.mtls.enabled }}
+        tls:
+          cert_file: /etc/collector/mtls/tls.crt
+          key_file: /etc/collector/mtls/tls.key
+          insecure_skip_verify: true
+        {{- end }}
+        sending_queue:
+          sizer: bytes
+          queue_size: 33554432
+          batch:
+            flush_timeout: 10s
+            min_size: 4194304
+            max_size: 25165824
+
+      # Profiles are never split: splitting copies their shared dictionary into every part.
+      otlp_http/profiles:
         profiles_endpoint: {{ include "collectorUrl" . }}/v1development/profiles
         auth:
           authenticator: oauth2client
@@ -166,6 +186,9 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        sending_queue:
+          sizer: bytes
+          queue_size: 33554432
 
       {{- with .Values.miggoCollector.extraExporters }}
       {{- toYaml . | nindent 6 }}
@@ -212,7 +235,7 @@ data:
           receivers:
             - otlp
           exporters:
-            - otlp_http
+            - otlp_http/profiles
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}
@@ -220,11 +243,12 @@ data:
         metrics/sensors:
           receivers:
             - otlp
+          {{- with .Values.miggoCollector.extraProcessorNames }}
           processors:
-            - batch/metrics
-            {{- range .Values.miggoCollector.extraProcessorNames }}
+            {{- range . }}
             - {{ . }}
             {{- end }}
+          {{- end }}
           exporters:
             - prometheus
             - otlp_http
@@ -235,7 +259,6 @@ data:
           receivers:
             - prometheus
           processors:
-            - batch/metrics
             - metrics_transform
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
@@ -251,7 +274,6 @@ data:
           receivers:
             - k8s_cluster
           processors:
-            - batch/metrics
             - transform/k8s_metric
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
@@ -266,11 +288,12 @@ data:
         traces:
           receivers:
             - otlp
+          {{- with .Values.miggoCollector.extraProcessorNames }}
           processors:
-            - batch/traces
-            {{- range .Values.miggoCollector.extraProcessorNames }}
+            {{- range . }}
             - {{ . }}
             {{- end }}
+          {{- end }}
           exporters:
             - otlp_http
             {{- range .Values.miggoCollector.extraExporterNames }}
@@ -279,11 +302,12 @@ data:
         logs:
           receivers:
             - otlp
+          {{- with .Values.miggoCollector.extraProcessorNames }}
           processors:
-            - batch/logs
-            {{- range .Values.miggoCollector.extraProcessorNames }}
+            {{- range . }}
             - {{ . }}
             {{- end }}
+          {{- end }}
           exporters:
             - otlp_http
             {{- range .Values.miggoCollector.extraExporterNames }}
@@ -295,7 +319,6 @@ data:
           processors:
             - filter/self-logs
             - transform/collector-self-logs
-            - batch/logs
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}

@@ -42,13 +42,19 @@ tests:
               +traces_endpoint: https://collector\.miggo\.io/v1/traces
               +metrics_endpoint: https://collector\.miggo\.io/v1/metrics
               +logs_endpoint: https://collector\.miggo\.io/v1/logs
+              +auth:
+                +authenticator: oauth2client.*
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: |
+            .*otlp_http/profiles:
               +profiles_endpoint: https://collector\.miggo\.io/v1development/profiles
               +auth:
                 +authenticator: oauth2client.*
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
-            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+exporters:\s+-\s+otlp_http\s.*
+            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+exporters:\s+-\s+otlp_http/profiles\s.*
 
   # miggoRuntime.profiler.enabled has no effect: the profiler runs inside the runtime,
   # so the collector's profiles path follows miggoRuntime.enabled alone.
@@ -60,7 +66,7 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
-            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+exporters:\s+-\s+otlp_http\s.*
+            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+exporters:\s+-\s+otlp_http/profiles\s.*
 
   - it: should keep the profilesSupport feature gate when the runtime is enabled, even with profiler.enabled false
     template: templates/miggo-collector/deployment.yaml

@@ -78,6 +78,9 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        sending_queue:
+          sizer: bytes
+          queue_size: 16777216
 
     service:
       pipelines:

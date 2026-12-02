@@ -1,0 +1,56 @@
+suite: exporter size limits
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-collector/collector-config-cm.yaml
+  - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: should queue and batch logs, metrics and traces by size
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'otlp_http:\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 33554432\n\s+batch:\n\s+flush_timeout: 10s\n\s+min_size: 4194304\n\s+max_size: 25165824\n'
+
+  - it: should send profiles through their own exporter, queued by size and never split
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'otlp_http/profiles:\n\s+profiles_endpoint: \S+/v1development/profiles\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 33554432\n\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'profiles:\n\s+receivers:\n\s+- otlp\n\s+exporters:\n\s+- otlp_http/profiles\n'
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'otlp_http:\n\s+traces_endpoint: \S+\n\s+metrics_endpoint: \S+\n\s+logs_endpoint: \S+\n\s+profiles_endpoint'
+
+  - it: should leave batching to the exporter in every pipeline
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^\s+- batch/(logs|metrics|traces)$'
+
+  - it: should apply mTLS to the profiles exporter too
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      config.mtls.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'otlp_http/profiles:\n(?:.*\n)*?\s+tls:\n\s+cert_file: /etc/collector/mtls/tls.crt'
+
+  - it: should queue diagnostic profiles by size
+    template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: 'otlp_http/diagnostics:\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 16777216\n'
