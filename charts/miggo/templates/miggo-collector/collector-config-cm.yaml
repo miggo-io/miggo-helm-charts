@@ -155,7 +155,9 @@ data:
 
       otlp_http:
         traces_endpoint: {{ include "collectorUrl" . }}/v1/traces
+        metrics_endpoint: {{ include "collectorUrl" . }}/v1/metrics
         logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
+        profiles_endpoint: {{ include "collectorUrl" . }}/v1development/profiles
         auth:
           authenticator: oauth2client
         {{- if .Values.config.mtls.enabled }}
