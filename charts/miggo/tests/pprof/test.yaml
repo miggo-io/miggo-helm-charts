@@ -52,6 +52,21 @@ tests:
           path: spec.template.metadata.labels["miggo.io/pprof-port"]
           value: "6060"
 
+  - it: should add pprof-port label to collector pod when pprof.port is set
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      pprof.port: 6060
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels["miggo.io/pprof-port"]
+          value: "6060"
+
+  - it: should not add pprof-port label to collector pod when pprof.port is 0
+    template: templates/miggo-collector/deployment.yaml
+    asserts:
+      - notExists:
+          path: spec.template.metadata.labels["miggo.io/pprof-port"]
+
   # The profiler runs inside the runtime, so pprof.port covers it and profilerPort is unused.
   - it: should not add pprof-profiler-port label even when profilerPort is set
     template: templates/miggo-runtime/daemonset.yaml
@@ -157,6 +172,22 @@ tests:
           path: data["config-template.yaml"]
           pattern: "k8s_observer"
 
+  - it: should add the pprof extension to collector service extensions when pprof.port is set
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      pprof.port: 6060
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^\s+- pprof$'
+
+  - it: should not add the pprof extension to collector service extensions when pprof.port is 0
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^\s+- pprof$'
+
   # --- diagnostic ConfigMap ---
 
   - it: should create diagnostic-pprof ConfigMap when pprof.port is set
@@ -231,3 +262,43 @@ tests:
       - notMatchRegex:
           path: data["diagnostic-pprof.yaml"]
           pattern: "pprof/profiler"
+
+  - it: should serve the collector's own profiles on pprof.port without profiling in the background
+    template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+    set:
+      pprof.port: 6060
+    asserts:
+      - matchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: 'pprof:\n\s+endpoint: 0\.0\.0\.0:6060'
+      - notMatchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: 'save_to_file|block_profile_fraction|mutex_profile_fraction'
+
+  - it: should scrape heap profiles only when CPU profiling is off
+    template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+    set:
+      pprof.port: 6060
+      pprof.memory.enabled: true
+      pprof.cpu.enabled: false
+    asserts:
+      - matchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: "pprof/heap"
+      - notMatchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: "pprof/cpu"
+
+  - it: should scrape no heap profiles when memory profiling is off
+    template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+    set:
+      pprof.port: 6060
+      pprof.memory.enabled: false
+      pprof.cpu.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: "pprof/heap"
+      - matchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: "pprof/cpu"
