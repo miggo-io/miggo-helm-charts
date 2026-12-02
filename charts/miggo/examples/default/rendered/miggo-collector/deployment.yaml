@@ -21,7 +21,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: c7537fc9bcff3b567dd9e5d6d62bc83050f2bdeb8a50ea762604fa6965b751e7
+        checksum/config: 232e22bb16c7cc7c3880cbfb0c1dda0de663985f06f619fa5236bbcd95c7396d
         checksum/diagnostic-config: f7c645a21cfa68a75d3de29c863010a9d53478d4e2b819ba64b39c02719a447e
         checksum/heartbeat-debug-config: d72c105d89be1b4ee6569477f8b4a8f7efdf00a2919169c9787d4df141da0d46
         

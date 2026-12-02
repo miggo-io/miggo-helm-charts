@@ -28,9 +28,9 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: 'profiles:\n\s+receivers:\n\s+- otlp\n\s+exporters:\n\s+- otlp_http/profiles\n'
-      - notMatchRegex:
+      - matchRegex:
           path: data["config-template.yaml"]
-          pattern: '(?m)^  otlp_http:\n(?:    .*\n)*?    (metrics|profiles)_endpoint'
+          pattern: '(?m)^  otlp_http:\n    traces_endpoint: \S+\n    metrics_endpoint: \S+\n    logs_endpoint: \S+\n    profiles_endpoint: \S+\n'
 
   - it: should leave batching to the exporter in every pipeline
     template: templates/miggo-collector/collector-config-cm.yaml
@@ -101,4 +101,19 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: '(?m)^    metrics\/k8s:\n(?:      .*\n|        .*\n)*?      exporters:\n        - prometheus\n        - otlp_http/metrics\n'
+
+  - it: should keep every endpoint on otlp_http for extra pipelines that export metrics or profiles through it
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      miggoCollector.extraPipelines:
+        metrics/custom:
+          receivers: [otlp]
+          exporters: [otlp_http]
+        profiles/custom:
+          receivers: [otlp]
+          exporters: [otlp_http]
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp_http:\n    traces_endpoint: \S+/v1/traces\n    metrics_endpoint: \S+/v1/metrics\n    logs_endpoint: \S+/v1/logs\n    profiles_endpoint: \S+/v1development/profiles\n'
 

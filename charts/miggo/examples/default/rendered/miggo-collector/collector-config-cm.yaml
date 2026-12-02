@@ -487,7 +487,9 @@ data:
 
       otlp_http:
         traces_endpoint: https://collector.miggo.io/v1/traces
+        metrics_endpoint: https://collector.miggo.io/v1/metrics
         logs_endpoint: https://collector.miggo.io/v1/logs
+        profiles_endpoint: https://collector.miggo.io/v1development/profiles
         auth:
           authenticator: oauth2client
         sending_queue:

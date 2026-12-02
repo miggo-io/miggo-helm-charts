@@ -25,8 +25,9 @@ tests:
           pattern: |
             .*otlp_http:
               +traces_endpoint: https://collector\.miggo\.io/v1/traces
+              +metrics_endpoint: https://collector\.miggo\.io/v1/metrics
               +logs_endpoint: https://collector\.miggo\.io/v1/logs
-              +auth:.*
+              +profiles_endpoint: https://collector\.miggo\.io/v1development/profiles.*
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
@@ -60,8 +61,9 @@ tests:
           pattern: |
             .*otlp_http:
               +traces_endpoint: https://my-collector\.example\.com/v1/traces
+              +metrics_endpoint: https://my-collector\.example\.com/v1/metrics
               +logs_endpoint: https://my-collector\.example\.com/v1/logs
-              +auth:.*
+              +profiles_endpoint: https://my-collector\.example\.com/v1development/profiles.*
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
