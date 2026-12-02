@@ -166,6 +166,17 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+
+      otlp_http/logs:
+        logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
+        auth:
+          authenticator: oauth2client
+        {{- if .Values.config.mtls.enabled }}
+        tls:
+          cert_file: /etc/collector/mtls/tls.crt
+          key_file: /etc/collector/mtls/tls.key
+          insecure_skip_verify: true
+        {{- end }}
         sending_queue:
           sizer: bytes
           queue_size: 33554432
@@ -305,12 +316,11 @@ data:
         traces:
           receivers:
             - otlp
-          {{- with .Values.miggoCollector.extraProcessorNames }}
           processors:
-            {{- range . }}
+            - batch/traces
+            {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}
-          {{- end }}
           exporters:
             - otlp_http
             {{- range .Values.miggoCollector.extraExporterNames }}
@@ -326,7 +336,7 @@ data:
             {{- end }}
           {{- end }}
           exporters:
-            - otlp_http
+            - otlp_http/logs
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}
@@ -340,7 +350,7 @@ data:
             - {{ . }}
             {{- end }}
           exporters:
-            - otlp_http
+            - otlp_http/logs
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}
