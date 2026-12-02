@@ -46,7 +46,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: 'otlp_http/profiles:\n(?:.*\n)*?\s+tls:\n\s+cert_file: /etc/collector/mtls/tls.crt'
+          pattern: '(?m)^  otlp_http/profiles:\n(?:    .*\n)*?    tls:\n      cert_file: /etc/collector/mtls/tls\.crt\n'
 
   - it: should queue diagnostic profiles by size
     template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
@@ -54,3 +54,34 @@ tests:
       - matchRegex:
           path: data["diagnostic-pprof.yaml"]
           pattern: 'otlp_http/diagnostics:\n(?:.*\n)*?\s+sending_queue:\n\s+sizer: bytes\n\s+queue_size: 16777216\n'
+
+  - it: should append extra processors to every pipeline
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      miggoCollector.extraProcessorNames: [memory_limiter]
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/sensors:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/collector:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics\/k8s:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    traces:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs\/self:\n      receivers:\n(?:        .*\n)+      processors:\n(?:        .*\n)*?        - memory_limiter\n'
+
+  - it: should render no processors key in pipelines that have only extra processors, when there are none
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^      processors:\n      exporters:'
