@@ -492,6 +492,11 @@ data:
         profiles_endpoint: https://collector.miggo.io/v1development/profiles
         auth:
           authenticator: oauth2client
+
+      otlp_http/logs:
+        logs_endpoint: https://collector.miggo.io/v1/logs
+        auth:
+          authenticator: oauth2client
         sending_queue:
           sizer: bytes
           queue_size: 33554432
@@ -584,13 +589,15 @@ data:
         traces:
           receivers:
             - otlp
+          processors:
+            - batch/traces
           exporters:
             - otlp_http
         logs:
           receivers:
             - otlp
           exporters:
-            - otlp_http
+            - otlp_http/logs
         logs/self:
           receivers:
             - otlp
@@ -598,6 +605,6 @@ data:
             - filter/self-logs
             - transform/collector-self-logs
           exporters:
-            - otlp_http
+            - otlp_http/logs
 
 
