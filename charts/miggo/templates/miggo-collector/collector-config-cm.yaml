@@ -155,7 +155,6 @@ data:
 
       otlp_http:
         traces_endpoint: {{ include "collectorUrl" . }}/v1/traces
-        metrics_endpoint: {{ include "collectorUrl" . }}/v1/metrics
         logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
         auth:
           authenticator: oauth2client
@@ -172,6 +171,24 @@ data:
             flush_timeout: 10s
             min_size: 4194304
             max_size: 25165824
+
+      otlp_http/metrics:
+        metrics_endpoint: {{ include "collectorUrl" . }}/v1/metrics
+        auth:
+          authenticator: oauth2client
+        {{- if .Values.config.mtls.enabled }}
+        tls:
+          cert_file: /etc/collector/mtls/tls.crt
+          key_file: /etc/collector/mtls/tls.key
+          insecure_skip_verify: true
+        {{- end }}
+        sending_queue:
+          sizer: bytes
+          queue_size: 8388608
+          batch:
+            flush_timeout: 10s
+            min_size: 1048576
+            max_size: 4194304
 
       # Profiles are never split: splitting copies their shared dictionary into every part.
       otlp_http/profiles:
@@ -249,7 +266,7 @@ data:
           {{- end }}
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}
@@ -263,7 +280,7 @@ data:
             {{- end }}
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}
@@ -278,7 +295,7 @@ data:
             {{- end }}
           exporters:
             - prometheus
-            - otlp_http
+            - otlp_http/metrics
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}

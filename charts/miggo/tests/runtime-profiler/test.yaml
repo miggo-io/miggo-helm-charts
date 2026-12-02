@@ -40,7 +40,6 @@ tests:
           pattern: |
             .*otlp_http:
               +traces_endpoint: https://collector\.miggo\.io/v1/traces
-              +metrics_endpoint: https://collector\.miggo\.io/v1/metrics
               +logs_endpoint: https://collector\.miggo\.io/v1/logs
               +auth:
                 +authenticator: oauth2client.*
