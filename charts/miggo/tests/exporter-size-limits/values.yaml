@@ -1,0 +1,23 @@
+miggo:
+  clusterName: "exporter-size-limits-test"
+
+config:
+  accessKey: "test-key"
+
+miggoWatch:
+  enabled: true
+
+miggoScanner:
+  enabled: true
+
+miggoRuntime:
+  enabled: true
+  profiler:
+    enabled: false
+
+miggoCollector:
+  enabled: true
+
+pprof:
+  port: 6050
+  profilerPort: 0
