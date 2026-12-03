@@ -63,7 +63,7 @@ spec:
             - --chart-version=0.0.249
             - --queue-size=10000
             
-            - --cache-flush-interval=168h
+            - --cache-flush-interval=24h
             - --cache-cleanup-interval=15m
             - --cache-size=10000
             
@@ -116,9 +116,22 @@ spec:
           - name: scan-tmp
             mountPath: /tmp
           
+          
+          - name: access-key
+            mountPath: /etc/miggo-access-key
+            readOnly: true
+          
       volumes:
       - name: scan-tmp
         emptyDir: {}
+      
+      
+      - name: access-key
+        secret:
+          secretName: access-key-secret
+          items:
+            - key: ACCESS_KEY
+              path: ACCESS_KEY
       
       nodeSelector:
         kubernetes.io/os: linux
