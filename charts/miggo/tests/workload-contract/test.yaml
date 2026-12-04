@@ -1,0 +1,36 @@
+suite: workload contract flag
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-watch/deployment.yaml
+  - templates/miggo-scanner/deployment.yaml
+  - templates/miggo-runtime/daemonset.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: renders no workload contract flag by default
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+
+  - it: renders no workload contract flag when explicitly false
+    set:
+      config.reportWorkloadContract: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+
+  - it: renders the flag on watch, scanner and runtime when enabled
+    set:
+      config.reportWorkloadContract: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true

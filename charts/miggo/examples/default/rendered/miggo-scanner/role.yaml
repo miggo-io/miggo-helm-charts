@@ -26,6 +26,11 @@ rules:
 - apiGroups: ["batch"]
   resources: ["jobs"]
   verbs: ["get"]
+
+# The CronJob template informer. The scanner's manager needs it to sync.
+- apiGroups: ["batch"]
+  resources: ["cronjobs"]
+  verbs: ["list", "watch"]
 ---
 # Source: miggo/templates/miggo-scanner/role.yaml
 apiVersion: rbac.authorization.k8s.io/v1

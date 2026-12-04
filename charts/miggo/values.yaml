@@ -49,6 +49,11 @@ probes:
   failureThreshold: 5
 
 config:
+  # -- Report the workload contract marker by passing the report-workload-contract
+  # flag to Watch, Scanner and Runtime. Off by default; older component images
+  # reject the flag, so enable it only once every component supports it.
+  reportWorkloadContract: false
+
   # -- Enable the detections capability (Beta). Requires miggoRuntime.enabled.
   enableDetections: false
 

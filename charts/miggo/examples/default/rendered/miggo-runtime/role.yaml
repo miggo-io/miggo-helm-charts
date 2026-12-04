@@ -5,14 +5,19 @@ kind: ClusterRole
 metadata:
   name: example-pod-watcher-cr
   labels:
-    helm.sh/chart: miggo-0.0.249
+    helm.sh/chart: miggo-0.0.250
     app.kubernetes.io/name: miggo
     app.kubernetes.io/instance: example
-    app.kubernetes.io/version: "v26.1129.1"
+    app.kubernetes.io/version: "v26.1203.1"
     app.kubernetes.io/managed-by: Helm
 rules:
 # One pod informer for the runtime's own node.
 - apiGroups: [""]
   resources: ["pods"]
   verbs: ["list", "watch"]
+
+# The runtime's cached lookup of a pod's owning Job.
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["get"]
 
