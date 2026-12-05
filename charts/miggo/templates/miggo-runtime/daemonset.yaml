@@ -104,6 +104,9 @@ spec:
             - --profiler-tracers={{ join "," .Values.miggoRuntime.profiler.enabledTracers }}
             - --profiler-load-probe={{ .Values.config.enableDetections }}
             {{- include "namespace.flags" . | nindent 12 }}
+            {{- with (include "workloadContract.flags" .) }}
+            {{- . | nindent 12 }}
+            {{- end }}
             {{- range $key, $value := .Values.miggoRuntime.extraArgs }}
             {{- if kindIs "invalid" $value }}
             - --{{ $key }}

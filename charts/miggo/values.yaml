@@ -49,6 +49,9 @@ probes:
   failureThreshold: 5
 
 config:
+  # -- Stamps workload contract versioning on the workload records the Watch, Scanner and Runtime send.
+  reportWorkloadContract: false
+
   # -- Enable the detections capability (Beta). Requires miggoRuntime.enabled.
   enableDetections: false
 

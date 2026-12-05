@@ -6,10 +6,10 @@ metadata:
   name: example-runtime
   namespace: default
   labels:
-    helm.sh/chart: miggo-0.0.249
+    helm.sh/chart: miggo-0.0.250
     app.kubernetes.io/name: miggo
     app.kubernetes.io/instance: example
-    app.kubernetes.io/version: "v26.1129.1"
+    app.kubernetes.io/version: "v26.1203.1"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -22,10 +22,10 @@ spec:
       annotations:
       labels:
         component: miggo-runtime
-        helm.sh/chart: miggo-0.0.249
+        helm.sh/chart: miggo-0.0.250
         app.kubernetes.io/name: miggo-runtime
         app.kubernetes.io/instance: example
-        app.kubernetes.io/version: "v26.1129.1"
+        app.kubernetes.io/version: "v26.1203.1"
         app.kubernetes.io/managed-by: Helm
         miggo.io/pprof-port: "6050"
     spec:
@@ -61,7 +61,7 @@ spec:
               type: spc_t
             seccompProfile:
               type: RuntimeDefault
-          image: "registry.miggo.io/miggo/miggo-runtime:v26.1129.1"
+          image: "registry.miggo.io/miggo/miggo-runtime:v26.1203.1"
           imagePullPolicy: IfNotPresent
           args:
             - --cluster-name=my-cluster
@@ -74,7 +74,7 @@ spec:
             - --metric-otlp-endpoint=http://miggo-collector.default.svc.cluster.local:4318
             - --metric-tls-skip-verify=false
             - --metric-interval=60s
-            - --chart-version=0.0.249
+            - --chart-version=0.0.250
             - --enable-network-tracing=false
             - --enable-file-access-tracing=false
             - --enable-web-app-process-detection=true

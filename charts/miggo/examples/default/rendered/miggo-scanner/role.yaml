@@ -26,6 +26,11 @@ rules:
 - apiGroups: ["batch"]
   resources: ["jobs"]
   verbs: ["get"]
+
+# CronJob template scans; without it they stay off.
+- apiGroups: ["batch"]
+  resources: ["cronjobs"]
+  verbs: ["list", "watch"]
 ---
 # Source: miggo/templates/miggo-scanner/role.yaml
 apiVersion: rbac.authorization.k8s.io/v1

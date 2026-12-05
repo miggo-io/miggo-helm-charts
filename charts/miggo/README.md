@@ -110,6 +110,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | config.mtls.secret.key | string | `""` | PEM encoded client TLS key |
 | config.mtls.secret.name | string | `""` | Name of the TLS Secret to create (when create is true and name is set) or to mount (required when create is false). |
 | config.platform | string | `""` | The Kubernetes platform acronym. Allowed values are: - gke: Google Kubernetes Engine - openshift: Red Hat OpenShift/OCP |
+| config.reportWorkloadContract | bool | `false` | Stamps workload contract versioning on the workload records the Watch, Scanner and Runtime send. |
 | extraEnvs | list | `[]` | Additional environment variables for all containers |
 | extraEnvsFrom | list | `[]` | Additional environment variables from sources for all containers |
 | healthcheck.port | int | `6666` | Port number for health check endpoints |

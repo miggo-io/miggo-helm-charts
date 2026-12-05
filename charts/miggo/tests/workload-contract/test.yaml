@@ -1,0 +1,93 @@
+suite: workload contract flag
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-watch/deployment.yaml
+  - templates/miggo-scanner/deployment.yaml
+  - templates/miggo-runtime/daemonset.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: renders no workload contract flag by default
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=false
+
+  - it: renders no workload contract flag when explicitly false
+    set:
+      config.reportWorkloadContract: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=false
+
+  - it: renders the flag on watch, scanner and runtime when enabled
+    set:
+      config.reportWorkloadContract: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+          count: 1
+
+---
+suite: workload contract flag stays out of the collector
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-collector/deployment.yaml
+  - templates/miggo-collector/collector-config-cm.yaml
+  - templates/miggo-collector/heartbeat-debug-config-cm.yaml
+  - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: renders no workload contract arg on the collector when enabled
+    set:
+      config.reportWorkloadContract: true
+    asserts:
+      - isKind:
+          of: DaemonSet
+        template: templates/miggo-collector/deployment.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+        template: templates/miggo-collector/deployment.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=false
+        template: templates/miggo-collector/deployment.yaml
+
+  - it: renders no workload contract arg on the single-instance collector when enabled
+    set:
+      config.reportWorkloadContract: true
+      miggoCollector.instancePerNode: false
+    asserts:
+      - isKind:
+          of: Deployment
+        template: templates/miggo-collector/deployment.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=true
+        template: templates/miggo-collector/deployment.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --report-workload-contract=false
+        template: templates/miggo-collector/deployment.yaml
