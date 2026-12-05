@@ -27,7 +27,7 @@ rules:
   resources: ["jobs"]
   verbs: ["get"]
 
-# The CronJob template informer. The scanner's manager needs it to sync.
+# CronJob template scans; without it they stay off.
 - apiGroups: ["batch"]
   resources: ["cronjobs"]
   verbs: ["list", "watch"]

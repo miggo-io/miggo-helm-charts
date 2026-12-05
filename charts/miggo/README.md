@@ -110,7 +110,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | config.mtls.secret.key | string | `""` | PEM encoded client TLS key |
 | config.mtls.secret.name | string | `""` | Name of the TLS Secret to create (when create is true and name is set) or to mount (required when create is false). |
 | config.platform | string | `""` | The Kubernetes platform acronym. Allowed values are: - gke: Google Kubernetes Engine - openshift: Red Hat OpenShift/OCP |
-| config.reportWorkloadContract | bool | `false` | Report the workload contract marker by passing the report-workload-contract flag to Watch, Scanner and Runtime. Off by default; older component images reject the flag, so enable it only once every component supports it. |
+| config.reportWorkloadContract | bool | `false` | Stamps io.miggo.workload.contract=v1 on every workload record the Watch, Scanner and Runtime send. Off by default. Component images older than the release that adds the flag crash-loop on it, so enable it only with images that support it. |
 | extraEnvs | list | `[]` | Additional environment variables for all containers |
 | extraEnvsFrom | list | `[]` | Additional environment variables from sources for all containers |
 | healthcheck.port | int | `6666` | Port number for health check endpoints |
