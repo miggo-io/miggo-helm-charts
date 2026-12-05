@@ -151,8 +151,7 @@ Namespace configuration flags
 {{- end -}}
 
 {{/*
-Workload contract marker flag. Rendered only when enabled so older component
-images, which reject unknown flags, stay compatible.
+The workload contract versioning flag, rendered only when enabled.
 */}}
 {{- define "workloadContract.flags" -}}
 {{- if .Values.config.reportWorkloadContract }}
