@@ -49,9 +49,7 @@ probes:
   failureThreshold: 5
 
 config:
-  # -- Stamps io.miggo.workload.contract=v1 on every workload record the Watch,
-  # Scanner and Runtime send. Off by default. Component images older than the
-  # release that adds the flag crash-loop on it, so enable it only with images that support it.
+  # -- Stamps workload contract versioning on the workload records the Watch, Scanner and Runtime send.
   reportWorkloadContract: false
 
   # -- Enable the detections capability (Beta). Requires miggoRuntime.enabled.
