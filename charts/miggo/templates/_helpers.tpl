@@ -151,6 +151,16 @@ Namespace configuration flags
 {{- end -}}
 
 {{/*
+Workload contract marker flag. Rendered only when enabled so older component
+images, which reject unknown flags, stay compatible.
+*/}}
+{{- define "workloadContract.flags" -}}
+{{- if .Values.config.reportWorkloadContract }}
+- --report-workload-contract=true
+{{- end }}
+{{- end -}}
+
+{{/*
   This helper converts the input value of memory to Bytes.
   Input needs to be a valid value as supported by k8s memory resource field.
  */}}

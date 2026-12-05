@@ -1,0 +1,16 @@
+miggo:
+  clusterName: "workload-contract-test"
+
+config:
+  accessKey: "test-key"
+
+miggoWatch:
+  enabled: true
+
+miggoScanner:
+  enabled: true
+
+miggoRuntime:
+  enabled: true
+  profiler:
+    enabled: false

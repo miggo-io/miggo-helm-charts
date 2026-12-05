@@ -89,6 +89,9 @@ spec:
             {{ end }}
             - --pprof-port={{ .Values.pprof.port }}
             {{- include "namespace.flags" . | nindent 12 }}
+            {{- with (include "workloadContract.flags" .) }}
+            {{- . | nindent 12 }}
+            {{- end }}
             - --original-sensor-helm-values=/etc/miggo/values/defaults.yaml
             - --rendered-sensor-helm-values=/etc/miggo/values/rendered.yaml
           envFrom:

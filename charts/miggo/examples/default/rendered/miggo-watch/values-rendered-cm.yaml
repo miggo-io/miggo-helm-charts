@@ -29,6 +29,7 @@ data:
           key: ""
           name: ""
       platform: ""
+      reportWorkloadContract: false
     extraEnvs: []
     extraEnvsFrom: []
     healthcheck:

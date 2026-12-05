@@ -13,7 +13,7 @@ values:
   - values.yaml
 
 tests:
-  - it: the ClusterRole reads pods, lists namespaces and gets service accounts, secrets and jobs
+  - it: the ClusterRole reads pods, lists namespaces and gets service accounts, secrets and jobs, and lists and watches cronjobs
     template: templates/miggo-scanner/role.yaml
     documentIndex: 0
     asserts:
@@ -37,6 +37,9 @@ tests:
             - apiGroups: ["batch"]
               resources: ["jobs"]
               verbs: ["get"]
+            - apiGroups: ["batch"]
+              resources: ["cronjobs"]
+              verbs: ["list", "watch"]
 
   - it: the ClusterRole has no secrets rule when imagePullSecretScanning is disabled
     template: templates/miggo-scanner/role.yaml
@@ -59,6 +62,9 @@ tests:
             - apiGroups: ["batch"]
               resources: ["jobs"]
               verbs: ["get"]
+            - apiGroups: ["batch"]
+              resources: ["cronjobs"]
+              verbs: ["list", "watch"]
 
   - it: the ClusterRole is the same on gke, with no service account token rule
     template: templates/miggo-scanner/role.yaml
@@ -68,7 +74,7 @@ tests:
     asserts:
       - lengthEqual:
           path: rules
-          count: 5
+          count: 6
       - notContains:
           path: rules
           content:

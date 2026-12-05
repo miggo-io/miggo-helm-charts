@@ -10,6 +10,11 @@ rules:
 - apiGroups: [""]
   resources: ["pods"]
   verbs: ["list", "watch"]
+
+# The runtime's cached lookup of a pod's owning Job.
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["get"]
 {{- end }}
 
 {{- if and .Values.miggoRuntime.enabled (eq .Values.config.platform "openshift") }}

@@ -97,6 +97,9 @@ spec:
             {{ end }}
             - --pprof-port={{ .Values.pprof.port }}
             {{- include "namespace.flags" . | nindent 12 }}
+            {{- with (include "workloadContract.flags" .) }}
+            {{- . | nindent 12 }}
+            {{- end }}
           envFrom:
           {{- with .Values.extraEnvsFrom }}
           {{- toYaml . | nindent 10 }}
