@@ -55,13 +55,13 @@ jobs:
         run: cp charts/miggo/values.yaml charts/miggo/files/default-values.yaml
 
       - name: Stamp chart release date
-        uses: ./.github/actions/stamp-release-date
+        uses: $/.github/actions/stamp-release-date
         with:
           charts_dir: charts
 
       - name: Run chart-releaser
         id: release
-        uses: ./.github/actions/helm-releaser
+        uses: $/.github/actions/helm-releaser
         with:
           charts_dir: charts
           repository: miggo-io/miggo-helm-charts
