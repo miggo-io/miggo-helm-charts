@@ -40,3 +40,4 @@ jobs:
           or a repository was replaced, stop and ask a `.github/` code owner: these can be
           signs of a supply-chain attack.
           EOF
+          exit 1
