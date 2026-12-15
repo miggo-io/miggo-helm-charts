@@ -22,3 +22,21 @@ jobs:
         uses: github/gh-actions-lock@verify/v0.5.1
         with:
           args: --verify --fail-on-warning
+
+      - name: How to fix
+        if: failure()
+        run: |
+          echo "::error title=actions.lock is out of date::From the repository root run 'gh actions-lock', then commit .github/workflows/actions.lock together with your workflow changes. Install the tool once with 'gh extension install github/gh-actions-lock'."
+          cat <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          ## How to fix actions.lock
+          1. Install the tool once: `gh extension install github/gh-actions-lock`
+          2. From the repository root: `gh actions-lock`
+          3. Commit the changed workflow files and `.github/workflows/actions.lock` together.
+
+          Never edit or delete `actions.lock` by hand. On a merge conflict, run
+          `git checkout origin/main -- .github/workflows/actions.lock && gh actions-lock`.
+
+          If `gh actions-lock` refuses because a tag moved, a pinned commit is unreachable
+          or a repository was replaced, stop and ask a `.github/` code owner: these can be
+          signs of a supply-chain attack.
+          EOF
