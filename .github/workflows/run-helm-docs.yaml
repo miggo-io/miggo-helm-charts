@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           fetch-depth: 0
           ref: ${{ github.head_ref }}
@@ -48,7 +48,7 @@ jobs:
 
       - name: Commit and push changes
         if: steps.generate_docs.outputs.changes_detected == 'true'
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: "[AUTO GITHUB] Chart README.md"
           branch: ${{ github.head_ref }}

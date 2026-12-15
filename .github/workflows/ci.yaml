@@ -28,13 +28,13 @@ jobs:
     if: github.event_name == 'pull_request'
     steps:
       - name: Checkout final state
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           fetch-depth: 0
           ref: ${{ github.head_ref }}
 
       - name: Create status check for final commit
-        uses: actions/github-script@v9
+        uses: actions/github-script@v9.0.0
         with:
           script: |
             const finalSha = await github.rest.git.getRef({
