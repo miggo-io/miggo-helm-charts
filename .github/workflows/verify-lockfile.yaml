@@ -39,6 +39,8 @@ jobs:
           signs of a supply-chain attack.
           EOF
           )
-          while IFS= read -r line; do printf '\033[1;31m%s\033[0m\n' "$line"; done <<< "$hint"
-          sed 's/^/    /' <<< "$hint" >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r line; do
+            printf '\033[1;31m%s\033[0m\n' "$line"
+            printf '    %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$hint"
           exit 1
