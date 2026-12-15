@@ -19,12 +19,13 @@ jobs:
           persist-credentials: false
 
       - name: Verify actions.lock
+        id: verify
         uses: github/gh-actions-lock@verify/v0.5.1
         with:
           args: --verify --fail-on-warning
 
       - name: "Verify actions.lock: how to fix"
-        if: failure()
+        if: failure() && steps.verify.outcome == 'failure'
         run: |
           echo "::error title=actions.lock is out of date::From the repository root run 'gh actions-lock', then commit .github/workflows/actions.lock together with your workflow changes. Install the tool once with 'gh extension install github/gh-actions-lock'."
           hint=$(cat <<'EOF'
