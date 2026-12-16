@@ -3,9 +3,6 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/bump-version.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'stefanzweifel/git-auto-commit-action@v7.3.1'
     '.github/workflows/ci.yaml':
         - 'actions/checkout@v6.1.0'
         - 'actions/github-script@v9.0.0'
@@ -26,9 +23,6 @@ workflows:
         - 'actions/checkout@v6.1.0'
         - 'actions/create-github-app-token@v3.4.0'
         - 'azure/setup-helm@v5.1.0'
-    '.github/workflows/run-helm-docs.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'stefanzweifel/git-auto-commit-action@v7.3.1'
     '.github/workflows/run-unittests.yaml':
         - 'actions/checkout@v6.1.0'
         - 'azure/setup-helm@v5.1.0'
