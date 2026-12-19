@@ -86,7 +86,7 @@ runs:
         RELEASER_PACKAGES_WITH_INDEX: ${{ inputs.packages_with_index }}
         RELEASER_PAGES_BRANCH: ${{ inputs.pages_branch }}
         RELEASER_RUNNER_ARCH: ${{ runner.arch }}
-      run: |
+      run: | # zizmor: ignore[github-env] adds only the chart-releaser install directory to PATH, so later steps can run cr
         repo_set=${GITHUB_REPOSITORY}
         if [[ -n "$RELEASER_REPOSITORY" ]]; then
           repo_set="$RELEASER_REPOSITORY"
