@@ -68,6 +68,11 @@ jobs:
         env:
           APP_VERSION: ${{ inputs.app_version }}
         run: |
+          # The value goes into sed replacements and a semver chart version, so only semver characters pass
+          if [[ ! "$APP_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9.+-]*$ ]]; then
+            echo "::error::app_version must contain only letters, digits, '.', '+' or '-': $APP_VERSION"
+            exit 1
+          fi
           SHA=$(git rev-parse --short HEAD)
           ORIGINAL_VERSION=$(grep '^version:' charts/miggo/Chart.yaml | awk '{print $2}')
           CHART_VERSION=${ORIGINAL_VERSION}-${APP_VERSION}.${SHA}
