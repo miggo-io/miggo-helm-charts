@@ -31,6 +31,8 @@ jobs:
           private-key: ${{ secrets.GH_MIGGO_APP_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: "miggo-helm-charts"
+          # Pushes the version bump commit.
+          permission-contents: write
 
       - name: Checkout
         uses: actions/checkout@v6.1.0
