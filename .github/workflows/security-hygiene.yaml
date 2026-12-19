@@ -109,3 +109,24 @@ jobs:
             printf '    %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
           done <<< "$hint"
           exit 1
+
+  # The one check a repository ruleset needs to require. List every job above in needs.
+  security-hygiene:
+    name: Security hygiene
+    if: ${{ always() }}
+    needs: [actions-lockfile, actions-lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every Security hygiene job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped")
+            | "\(.key)=\(.value.result)"] | join(" ")' <<< "$RESULTS")
+          if [ -n "$failed" ]; then
+            echo "::error title=Security hygiene failed::Failing jobs: $failed"
+            exit 1
+          fi
+          echo "All Security hygiene jobs passed."
