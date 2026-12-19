@@ -19,6 +19,8 @@ jobs:
           private-key: ${{ secrets.GH_MIGGO_APP_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: "miggo-helm-charts"
+          # Chart releases, their assets and the gh-pages index push.
+          permission-contents: write
 
       - name: Set token for checkout
         id: set-token

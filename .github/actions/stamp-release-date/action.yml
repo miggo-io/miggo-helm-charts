@@ -17,6 +17,8 @@ runs:
   steps:
     - id: stamp
       shell: bash
+      env:
+        CHARTS_DIR: ${{ inputs.charts_dir }}
       run: |
         set -euo pipefail
 
@@ -28,7 +30,7 @@ runs:
         released_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
         stamped=0
-        for chart_yaml in "${{ inputs.charts_dir }}"/*/Chart.yaml; do
+        for chart_yaml in "$CHARTS_DIR"/*/Chart.yaml; do
           [ -e "$chart_yaml" ] || continue
           yq eval ".annotations.\"miggo.io/releaseDate\" = \"$released_at\"" -i "$chart_yaml"
 
@@ -43,7 +45,7 @@ runs:
         done
 
         if [[ "$stamped" -eq 0 ]]; then
-          echo "::error::no Chart.yaml found under ${{ inputs.charts_dir }}"
+          echo "::error::no Chart.yaml found under $CHARTS_DIR"
           exit 1
         fi
 

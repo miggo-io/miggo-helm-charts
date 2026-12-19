@@ -10,10 +10,9 @@ concurrency:
   group: ${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
+# Checkout and git fetch in the lint and test jobs.
 permissions:
-  contents: write
-  pull-requests: write
-  statuses: write
+  contents: read
 
 jobs:
   helm-lint:
@@ -26,6 +25,9 @@ jobs:
     needs: [helm-lint, helm-test]
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
+    permissions:
+      contents: read # checkout and the head branch ref lookup
+      statuses: write # the ci/success commit status
     steps:
       - name: Checkout final state
         uses: actions/checkout@v6.1.0

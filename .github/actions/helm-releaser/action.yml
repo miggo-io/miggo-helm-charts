@@ -72,63 +72,77 @@ runs:
   using: composite
   steps:
     - id: release
-      run: |
+      env:
+        RELEASER_REPOSITORY: ${{ inputs.repository }}
+        RELEASER_CHARTS_DIR: ${{ inputs.charts_dir }}
+        RELEASER_VERSION: ${{ inputs.version }}
+        RELEASER_CONFIG: ${{ inputs.config }}
+        RELEASER_INSTALL_DIR: ${{ inputs.install_dir }}
+        RELEASER_INSTALL_ONLY: ${{ inputs.install_only }}
+        RELEASER_SKIP_PACKAGING: ${{ inputs.skip_packaging }}
+        RELEASER_SKIP_EXISTING: ${{ inputs.skip_existing }}
+        RELEASER_SKIP_UPLOAD: ${{ inputs.skip_upload }}
+        RELEASER_MARK_AS_LATEST: ${{ inputs.mark_as_latest }}
+        RELEASER_PACKAGES_WITH_INDEX: ${{ inputs.packages_with_index }}
+        RELEASER_PAGES_BRANCH: ${{ inputs.pages_branch }}
+        RELEASER_RUNNER_ARCH: ${{ runner.arch }}
+      run: | # zizmor: ignore[github-env] adds only the chart-releaser install directory to PATH, so later steps can run cr
         repo_set=${GITHUB_REPOSITORY}
-        if [[ -n "${{ inputs.repository }}" ]]; then
-          repo_set="${{ inputs.repository }}"
+        if [[ -n "$RELEASER_REPOSITORY" ]]; then
+          repo_set="$RELEASER_REPOSITORY"
         fi
         owner=$(cut -d '/' -f 1 <<< "$repo_set")
         repo=$(cut -d '/' -f 2 <<< "$repo_set")
 
         args=(--owner "$owner" --repo "$repo")
-        args+=(--charts-dir "${{ inputs.charts_dir }}")
+        args+=(--charts-dir "$RELEASER_CHARTS_DIR")
 
-        if [[ -n "${{ inputs.version }}" ]]; then
-            args+=(--version "${{ inputs.version }}")
+        if [[ -n "$RELEASER_VERSION" ]]; then
+            args+=(--version "$RELEASER_VERSION")
         fi
 
-        if [[ -n "${{ inputs.config }}" ]]; then
-            args+=(--config "${{ inputs.config }}")
+        if [[ -n "$RELEASER_CONFIG" ]]; then
+            args+=(--config "$RELEASER_CONFIG")
         fi
 
-        if [[ -z "${{ inputs.install_dir }}" ]]; then
-          install="$RUNNER_TOOL_CACHE/cr/${{ inputs.version }}/$(uname -m)"
+        if [[ -z "$RELEASER_INSTALL_DIR" ]]; then
+          install="$RUNNER_TOOL_CACHE/cr/$RELEASER_VERSION/$(uname -m)"
           echo "$install" >> "$GITHUB_PATH"
           args+=(--install-dir "$install")
         else
-          echo ${{ inputs.install_dir }} >> "$GITHUB_PATH"
-          args+=(--install-dir "${{ inputs.install_dir }}")
+          echo "$RELEASER_INSTALL_DIR" >> "$GITHUB_PATH"
+          args+=(--install-dir "$RELEASER_INSTALL_DIR")
         fi
 
-        if [[ -n "${{ inputs.install_only }}" ]]; then
-            args+=(--install-only "${{ inputs.install_only }}")
+        if [[ -n "$RELEASER_INSTALL_ONLY" ]]; then
+            args+=(--install-only "$RELEASER_INSTALL_ONLY")
         fi
 
-        if [[ -n "${{ inputs.skip_packaging }}" ]]; then
-            args+=(--skip-packaging "${{ inputs.skip_packaging }}")
+        if [[ -n "$RELEASER_SKIP_PACKAGING" ]]; then
+            args+=(--skip-packaging "$RELEASER_SKIP_PACKAGING")
         fi
 
-        if [[ -n "${{ inputs.skip_existing }}" ]]; then
-            args+=(--skip-existing "${{ inputs.skip_existing }}")
+        if [[ -n "$RELEASER_SKIP_EXISTING" ]]; then
+            args+=(--skip-existing "$RELEASER_SKIP_EXISTING")
         fi
 
-        if [[ -n "${{ inputs.skip_upload }}" ]]; then
-            args+=(--skip-upload "${{ inputs.skip_upload }}")
+        if [[ -n "$RELEASER_SKIP_UPLOAD" ]]; then
+            args+=(--skip-upload "$RELEASER_SKIP_UPLOAD")
         fi
 
-        if [[ -n "${{ inputs.mark_as_latest }}" ]]; then
-            args+=(--mark-as-latest "${{ inputs.mark_as_latest }}")
+        if [[ -n "$RELEASER_MARK_AS_LATEST" ]]; then
+            args+=(--mark-as-latest "$RELEASER_MARK_AS_LATEST")
         fi
 
-        if [[ -n "${{ inputs.packages_with_index }}" ]]; then
-            args+=(--packages-with-index "${{ inputs.packages_with_index }}")
+        if [[ -n "$RELEASER_PACKAGES_WITH_INDEX" ]]; then
+            args+=(--packages-with-index "$RELEASER_PACKAGES_WITH_INDEX")
         fi
 
-        if [[ -n "${{ inputs.pages_branch }}" ]]; then
-            args+=(--pages-branch "${{ inputs.pages_branch }}")
+        if [[ -n "$RELEASER_PAGES_BRANCH" ]]; then
+            args+=(--pages-branch "$RELEASER_PAGES_BRANCH")
         fi
         
-        if [ "${{ runner.arch }}" == "ARM64" ]; then
+        if [ "$RELEASER_RUNNER_ARCH" == "ARM64" ]; then
             args+=(--use-arm "true")
         fi
         

@@ -14,7 +14,9 @@ jobs:
           ref: ${{ github.head_ref }}
 
       - name: Fetch target branch
-        run: git fetch origin ${{ github.base_ref }}:${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch origin "${BASE_REF}:${BASE_REF}"
 
       - name: Setup
         uses: $/.github/actions/setup
@@ -22,10 +24,12 @@ jobs:
           create-kind-cluster: "false"
 
       - name: Run chart-testing (lint)
+        env:
+          BASE_REF: ${{ github.base_ref }}
         # If subchart dependencies are added to charts/miggo in the future,
         # re-add the relevant --chart-repos flags here so ct lint can resolve them.
         # e.g. --chart-repos prometheus=https://prometheus-community.github.io/helm-charts
-        run: ct lint --target-branch ${{ github.base_ref }} --check-version-increment=false
+        run: ct lint --target-branch "$BASE_REF" --check-version-increment=false
 
       - name: Run make check-examples
         run: make check-examples

@@ -31,6 +31,8 @@ jobs:
           private-key: ${{ secrets.GH_MIGGO_APP_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: "miggo-helm-charts"
+          # Pushes the version bump commit.
+          permission-contents: write
 
       - name: Checkout
         uses: actions/checkout@v6.1.0
@@ -61,6 +63,8 @@ jobs:
 
       - name: Update versions
         id: version_check
+        env:
+          APP_VERSION: ${{ inputs.appVersion }}
         run: |
           set -x
 
@@ -78,7 +82,7 @@ jobs:
           yq eval ".version = \"$NEW_CHART_VERSION\"" -i "$CHART_YAML"
           echo "chart_version=${NEW_CHART_VERSION}" >> "$GITHUB_OUTPUT"
 
-          NEW_APP_VERSION=${{ inputs.appVersion }}
+          NEW_APP_VERSION=${APP_VERSION}
           yq eval ".appVersion = \"$NEW_APP_VERSION\"" -i "$CHART_YAML"
 
 
