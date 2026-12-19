@@ -1,0 +1,111 @@
+name: Security hygiene
+
+# Required on miggo-io's main repos by the org ruleset "Security hygiene", pinned to a commit SHA
+# of this file. Each job asserts one standard; see security-hygiene/README.md.
+on:
+  pull_request:
+  merge_group:
+
+permissions: {}
+
+jobs:
+  actions-lockfile:
+    name: Actions lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HAS_APP_KEY: ${{ secrets.LOCKFILE_VERIFY_APP_PRIVATE_KEY != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      # Reading the internal miggo-io/actions needs the lockfile-verify app; repos that lock only
+      # public actions, and Dependabot PRs, run without its key and fall back to the job token.
+      - name: Token to read miggo-io/actions
+        id: app-token
+        if: env.HAS_APP_KEY == 'true'
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.LOCKFILE_VERIFY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.LOCKFILE_VERIFY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: actions
+          permission-contents: read
+
+      - name: Verify actions.lock
+        id: verify
+        uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          token: ${{ steps.app-token.outputs.token || github.token }}
+          args: --verify --fail-on-warning
+
+      - name: "Actions lockfile: how to fix"
+        if: failure() && steps.verify.outcome == 'failure'
+        run: |
+          echo "::error title=actions.lock is out of date::From the repository root run 'gh actions-lock', then commit .github/workflows/actions.lock together with your workflow changes. Install the tool once with 'gh extension install github/gh-actions-lock'."
+          hint=$(cat <<'EOF'
+          How to fix actions.lock:
+            1. Install the tool once: gh extension install github/gh-actions-lock
+            2. From the repository root: gh actions-lock
+            3. Commit the changed workflow files and .github/workflows/actions.lock together.
+          Never edit or delete actions.lock by hand. On a merge conflict, run:
+            git checkout origin/main -- .github/workflows/actions.lock && gh actions-lock
+          If gh actions-lock refuses because a tag moved, a pinned commit is unreachable
+          or a repository was replaced, stop and ask a .github/ code owner: these can be
+          signs of a supply-chain attack.
+          Details: https://github.com/miggo-io/actions/blob/main/security-hygiene/README.md#actions-lockfile
+          EOF
+          )
+          while IFS= read -r line; do
+            printf '\033[1;31m%s\033[0m\n' "$line"
+            printf '    %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$hint"
+          exit 1
+
+  actions-lint:
+    name: Actions lint (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows and actions with zizmor
+        id: zizmor
+        uses: zizmorcore/zizmor-action@v0.9.2
+        with:
+          version: 1.33.1
+          min-severity: high
+          online-audits: false
+          advanced-security: false
+          annotations: true
+
+      - name: "Actions lint (zizmor): how to fix"
+        if: failure() && steps.zizmor.outcome == 'failure'
+        run: |
+          echo "::error title=zizmor found High findings::Run 'zizmor --min-severity high --no-online-audits .' from the repository root, fix each finding, and push. Accepted exceptions go in .github/zizmor.yml with a reason."
+          hint=$(cat <<'EOF'
+          How to fix zizmor findings:
+            1. Install once: brew install zizmor   (or: uvx zizmor@1.33.1)
+            2. From the repository root: zizmor --min-severity high --no-online-audits --show-audit-urls .
+            3. Each finding links to its audit page with the fix, e.g. template-injection:
+               pass expression values to run: scripts through env:, never inline.
+          If a finding is a deliberate, safe pattern, record it in .github/zizmor.yml
+          (rules.<audit>.ignore: ["file.yaml:line"]) or with an inline
+          '# zizmor: ignore[<audit>] <reason>' comment; .github/ code owners review it.
+          Details: https://github.com/miggo-io/actions/blob/main/security-hygiene/README.md#actions-lint-zizmor
+          EOF
+          )
+          while IFS= read -r line; do
+            printf '\033[1;31m%s\033[0m\n' "$line"
+            printf '    %s\n' "$line" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$hint"
+          exit 1
