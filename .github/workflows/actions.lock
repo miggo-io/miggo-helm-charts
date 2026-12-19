@@ -30,9 +30,6 @@ workflows:
         - 'actions/checkout@v6.1.0'
         - 'actions/create-github-app-token@v3.4.0'
         - 'stefanzweifel/git-auto-commit-action@v7.3.1'
-    '.github/workflows/verify-lockfile.yaml':
-        - 'actions/checkout@v6.1.0'
-        - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
     'actions/checkout@v6.1.0':
         ref: 'v6.1.0'
@@ -69,11 +66,6 @@ dependencies:
         commit: 'sha1-ded1f9488f68a970bc66ea5619e13e9b52e601cd'
         owner_id: 1828270
         repo_id: 329203602
-    'github/gh-actions-lock@verify/v0.5.1':
-        ref: 'verify/v0.5.1'
-        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
-        owner_id: 9919
-        repo_id: 1217640442
     'helm/chart-testing-action@cb49023b9227b1097e5eddd8824f48bdea11b1aa':
         ref: 'v2.5.0'
         commit: 'sha1-cb49023b9227b1097e5eddd8824f48bdea11b1aa'
