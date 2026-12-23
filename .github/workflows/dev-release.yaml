@@ -92,10 +92,20 @@ jobs:
           charts_dir: charts
 
       - name: Run chart-releaser
+        id: release
         uses: $/.github/actions/helm-releaser
         with:
           charts_dir: charts
+          mark_as_latest: false
           repository: miggo-io/miggo-helm-charts
         env:
           CR_TOKEN: "${{ steps.set-token.outputs.checkout_token }}"
           CR_GENERATE_RELEASE_NOTES: true
+
+      - name: Write release notes and mark as pre-release
+        if: steps.release.outputs.changed_charts != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.set-token.outputs.checkout_token }}
+          CHART_VERSION: ${{ steps.version.outputs.chart_version }}
+        run: .github/scripts/release-notes.sh publish "miggo-${CHART_VERSION}" charts/miggo dev

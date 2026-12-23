@@ -19,6 +19,9 @@ jobs:
         with:
           version: v4.2.0
 
+      - name: Test the release notes script
+        run: .github/scripts/release-notes_test.sh
+
       - name: Install helm unittest plugin
         run: |
           helm --verify=false plugin install https://github.com/helm-unittest/helm-unittest.git
