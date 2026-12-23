@@ -53,6 +53,8 @@ case "$*" in
     [ -z "${STUB_NOTES_FAIL:-}" ] || exit 1
     printf '%s\n' "## What's Changed" '* fix: keep `$HOME` and "quotes" & \n as they are' ;;
   *per_page*) [ -z "${STUB_LIST_FAIL:-}" ] || exit 1; printf '%s\n' "$STUB_RELEASES" ;;
+  "release view"*) [ -z "${STUB_VIEW_FAIL:-}" ] || exit 1
+    printf '%s\n' 'original notes' '<!-- BUNDLED_IMAGES_START -->' 'old table' ;;
   "release edit"*) [ -z "${STUB_EDIT_FAIL:-}" ] || exit 1; cat >"$STUB_DIR/body" ;;
 esac
 STUB
@@ -83,7 +85,18 @@ contains "dev is a pre-release" "--prerelease" "$calls"
 publish miggo-0.0.250 stable STUB_NOTES_FAIL=1
 check "a failed change list does not fail the release" 0 "$status"
 contains "a failed change list warns" "::warning::" "$out"
+contains "a failed change list keeps the current notes" "original notes" "$body"
+lacks "the images table is not repeated" "old table" "$body"
 contains "the images are still written" "| miggo-watch |" "$body"
+
+publish miggo-0.0.250-v26.1205.1.8f8f65da dev STUB_NOTES_FAIL=1 STUB_VIEW_FAIL=1
+check "unreadable notes do not fail the release" 0 "$status"
+lacks "unreadable notes are not overwritten" "--notes-file" "$calls"
+contains "a dev release is still marked" "--prerelease" "$calls"
+
+publish miggo-0.0.250 stable STUB_NOTES_FAIL=1 STUB_VIEW_FAIL=1
+check "unreadable stable notes do not fail the release" 0 "$status"
+lacks "unreadable stable notes are left alone" "release edit" "$calls"
 
 publish miggo-0.0.250 stable STUB_LIST_FAIL=1
 check "a failed release listing does not fail the release" 0 "$status"
@@ -97,5 +110,8 @@ contains "a failed edit warns" "::warning::" "$out"
 publish miggo-0.0.250 stable DRY_RUN=1
 lacks "a dry run edits nothing" "release edit" "$calls"
 contains "a dry run prints the body" "| miggo-watch |" "$out"
+
+publish miggo-0.0.250 stable DRY_RUN=0
+contains "DRY_RUN=0 publishes" "release edit" "$calls"
 
 exit "$failed"

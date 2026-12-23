@@ -39,19 +39,28 @@ change_list() {
 }
 
 publish() {
-  local tag="$1" chart_dir="$2" kind="$3" changes images body
-  changes="$(change_list "$tag" "$kind")" || { warn "$tag: could not list the changes"; changes=""; }
+  local tag="$1" chart_dir="$2" kind="$3" notes changes images body args=()
+  if changes="$(change_list "$tag" "$kind")"; then
+    notes="$(printf 'A Helm chart for Miggo\n\n%s' "$changes")"
+  else
+    # Keep the notes the release was created with, without an images table from an earlier run.
+    warn "$tag: could not list the changes, keeping the current notes"
+    notes="$(gh release view "$tag" -R "$repo" --json body --jq .body)" || notes=""
+    notes="${notes%%<!-- BUNDLED_IMAGES_START -->*}"
+  fi
   images="$("$here/bundled-images-notes.sh" "$chart_dir")" || { warn "$tag: could not list the images"; images=""; }
-  body="$(printf 'A Helm chart for Miggo\n\n%s\n\n%s' "$changes" "$images")"
+  body="$(printf '%s\n\n%s' "$notes" "$images")"
 
-  if [ -n "${DRY_RUN:-}" ]; then
+  if [ "${DRY_RUN:-}" = 1 ]; then
     printf '%s\n' "$body"
     return
   fi
 
-  local args=(--notes-file -)
+  [ -z "$notes" ] || args+=(--notes-file -)
   [ "$kind" = stable ] || args+=(--prerelease)
-  printf '%s\n' "$body" | gh release edit "$tag" -R "$repo" "${args[@]}" || warn "$tag: could not update the release"
+  if [ "${#args[@]}" -gt 0 ]; then
+    printf '%s\n' "$body" | gh release edit "$tag" -R "$repo" "${args[@]}" || warn "$tag: could not update the release"
+  fi
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$body" >>"$GITHUB_STEP_SUMMARY"; fi
 }
 
