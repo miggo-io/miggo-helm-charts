@@ -377,6 +377,9 @@ data:
             endpoint: "0.0.0.0:4317"
           http:
             endpoint: "0.0.0.0:4318"
+            keepalive:
+              # Longer than the 90s after which the sensor's own components close an idle connection.
+              idle_timeout: 120s
 
       prometheus:
         config:

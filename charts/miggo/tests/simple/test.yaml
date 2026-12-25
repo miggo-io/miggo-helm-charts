@@ -96,6 +96,13 @@ tests:
           path: spec.template.spec.containers[?(@.name == "miggo-scanner")].imagePullPolicy
           value: IfNotPresent
 
+  - it: collector keeps idle OTLP HTTP connections open between metric uploads
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'endpoint: "0\.0\.0\.0:4318"\n\s+keepalive:\n(?:\s+#.*\n)*\s+idle_timeout: 120s\n'
+
   - it: sensor daemonset
     template: templates/miggo-runtime/daemonset.yaml
     asserts:
