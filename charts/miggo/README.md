@@ -436,6 +436,26 @@ miggoRuntime:
     seLinuxOptions: null
 ```
 
+The Collector runs in 64Mi from this chart version on, with its queues on disk. That needs the Collector image the chart ships, or a later one: with `miggoCollector.image.tag` or `fullPath` pinned to an older image, remove the pin before upgrading, or the Collector does not start.
+
+That limit is meant for a Collector on every node. With `miggoCollector.instancePerNode: false`, one Collector takes the whole cluster's data, so set `miggoCollector.resources` for it.
+
+An exporter added with `miggoCollector.extraExporters` queues in memory by default. Put its queue on disk, or raise `miggoCollector.resources.limits.memory`:
+
+```yaml
+miggoCollector:
+  extraExporters:
+    otlp_http/second:
+      endpoint: https://otel.example.com
+      sending_queue:
+        sizer: bytes
+        queue_size: 16777216
+        storage: file_storage/queue
+  extraExporterNames: [otlp_http/second]
+```
+
+The Collector no longer serves its own metrics on port 8889; Miggo still receives them. `miggoCollector.config.heartbeatInterval` has no effect and can be removed. Miggo Watch also leaves out jobs, persistent volumes and their claims, service accounts and network policies, unless `miggoWatch.config.exclude` is set.
+
 When rendering the chart without a cluster (`helm template`, Argo CD, kustomize), pass the target's `--kube-version`: the runtime's AppArmor setting is a field from Kubernetes 1.30 and an annotation before it.
 
 ## Uninstallation
