@@ -922,6 +922,21 @@ entries:
     - https://github.com/miggo-io/miggo-helm-charts/releases/download/miggo-0.0.251/miggo-0.0.251.tgz
     version: 0.0.251
   - annotations:
+      miggo.io/releaseDate: "2026-12-26T21:19:24Z"
+    apiVersion: v2
+    appVersion: v26.1226.3
+    created: "2026-12-26T21:19:29.646242948Z"
+    description: A Helm chart for Miggo
+    digest: b984af62bb24e630b7b789ff310f1d413d1de0cf5eeb7a2fd9650b84e5de46ce
+    maintainers:
+    - name: miggo-io
+      url: https://github.com/miggo-io
+    name: miggo
+    type: application
+    urls:
+    - https://github.com/miggo-io/miggo-helm-charts/releases/download/miggo-0.0.251-v26.1226.3.46e5f0b1/miggo-0.0.251-v26.1226.3.46e5f0b1.tgz
+    version: 0.0.251-v26.1226.3.46e5f0b1
+  - annotations:
       miggo.io/releaseDate: "2026-12-03T11:37:47Z"
     apiVersion: v2
     appVersion: v26.1203.1
@@ -4696,4 +4711,4 @@ entries:
     urls:
     - https://github.com/miggo-io/miggo-helm-charts/releases/download/static-sbom-0.0.1/static-sbom-0.0.1.tgz
     version: 0.0.1
-generated: "2026-12-25T17:36:17.388744981Z"
+generated: "2026-12-26T21:19:29.649102163Z"
