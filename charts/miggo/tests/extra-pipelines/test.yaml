@@ -95,7 +95,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: "(?s)traces:.*?- memory_limiter/pod"
+          pattern: '(?m)^    traces:\n      receivers:\n        - otlp\n      processors:\n        - memory_limiter/pod\n'
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: "(?s)traces:.*?- otlp_http"

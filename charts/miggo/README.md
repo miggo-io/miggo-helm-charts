@@ -438,7 +438,7 @@ miggoRuntime:
 
 The Collector runs in 64Mi from this chart version on, with its queues on disk. That needs the Collector image the chart ships, or a later one: with `miggoCollector.image.tag` or `fullPath` pinned to an older image, remove the pin before upgrading, or the Collector does not start.
 
-A single Collector for the whole cluster (`miggoCollector.instancePerNode: false`) gets 512Mi and more CPU instead. Values set in `miggoCollector.resources` override these. Either way, the Collector requests 256Mi of the node's disk for its queues.
+A single Collector for the whole cluster (`miggoCollector.instancePerNode: false`) gets 512Mi and more CPU instead. In both modes the Collector also requests 256Mi of the node's disk for its queues. Values set in `miggoCollector.resources` override all of these.
 
 An exporter added with `miggoCollector.extraExporters` queues in memory by default. Put its queue on disk, or raise `miggoCollector.resources.limits.memory`:
 
