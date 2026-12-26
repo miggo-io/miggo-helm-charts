@@ -149,7 +149,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.probes.failureThreshold | string | `""` | Override global probes.failureThreshold for miggo-collector |
 | miggoCollector.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-collector |
 | miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false) |
-| miggoCollector.resources | object | `{"requests":{"ephemeral-storage":"256Mi"}}` | Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests 10m and 64Mi, limited to 200m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi. The memory limiter and GOMEMLIMIT follow the memory limit. |
+| miggoCollector.resources | object | `{"requests":{"ephemeral-storage":"256Mi"}}` | Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests 10m and 64Mi, limited to 150m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi. The memory limiter and GOMEMLIMIT follow the memory limit. |
 | miggoCollector.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoCollector.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
 | miggoCollector.securityContext.readOnlyRootFilesystem | bool | `true` |  |

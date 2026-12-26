@@ -23,7 +23,7 @@ tests:
           path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources
           value:
             limits:
-              cpu: 200m
+              cpu: 150m
               memory: 64Mi
             requests:
               cpu: 10m

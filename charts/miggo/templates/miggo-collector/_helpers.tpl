@@ -26,7 +26,7 @@ every node handles that node's data; a single one (instancePerNode: false) handl
 {{- $resources := deepCopy (.Values.miggoCollector.resources | default dict) -}}
 {{- $defaults := dict "limits" (dict "cpu" "500m" "memory" "512Mi") "requests" (dict "cpu" "50m" "memory" "200Mi") -}}
 {{- if .Values.miggoCollector.instancePerNode -}}
-{{- $defaults = dict "limits" (dict "cpu" "200m" "memory" "64Mi") "requests" (dict "cpu" "10m" "memory" "64Mi") -}}
+{{- $defaults = dict "limits" (dict "cpu" "150m" "memory" "64Mi") "requests" (dict "cpu" "10m" "memory" "64Mi") -}}
 {{- end -}}
 {{- range $kind, $values := $defaults -}}
 {{- $set := get $resources $kind | default dict -}}

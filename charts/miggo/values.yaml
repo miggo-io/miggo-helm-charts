@@ -683,7 +683,7 @@ miggoCollector:
   useGOMEMLIMIT: true
 
   # -- Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests
-  # 10m and 64Mi, limited to 200m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi.
+  # 10m and 64Mi, limited to 150m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi.
   # The memory limiter and GOMEMLIMIT follow the memory limit.
   resources:
     requests:
