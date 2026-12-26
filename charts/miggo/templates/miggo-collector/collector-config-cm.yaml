@@ -110,15 +110,6 @@ data:
                 new_value: {{ . | quote }}
               {{- end }}
 
-      batch/metrics:
-        timeout: 10s
-
-      batch/logs:
-        timeout: 10s
-
-      batch/traces:
-        timeout: 10s
-
       transform/k8s_metric:
         metric_statements:
         - context: metric
@@ -164,9 +155,6 @@ data:
 
       otlp_http:
         traces_endpoint: {{ include "collectorUrl" . }}/v1/traces
-        metrics_endpoint: {{ include "collectorUrl" . }}/v1/metrics
-        logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
-        profiles_endpoint: {{ include "collectorUrl" . }}/v1development/profiles
         auth:
           authenticator: oauth2client
         {{- if .Values.config.mtls.enabled }}
@@ -183,6 +171,9 @@ data:
           block_on_overflow: true
           num_consumers: 1
           storage: file_storage/queue
+          batch:
+            flush_timeout: 10s
+            min_size: 1048576
 
       otlp_http/logs:
         logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
@@ -354,7 +345,6 @@ data:
             - otlp
           processors:
             - memory_limiter/pod
-            - batch/traces
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}

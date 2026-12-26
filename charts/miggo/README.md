@@ -149,7 +149,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.probes.failureThreshold | string | `""` | Override global probes.failureThreshold for miggo-collector |
 | miggoCollector.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-collector |
 | miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false) |
-| miggoCollector.resources | object | `{"limits":{"cpu":"100m","memory":"64Mi"},"requests":{"cpu":"10m","memory":"64Mi"}}` | Resource requirements. The Collector runs on every node, so its memory limit is a budget: its queues wait on disk, and its memory limiter and GOMEMLIMIT follow resources.limits.memory. |
+| miggoCollector.resources | object | `{"requests":{"ephemeral-storage":"256Mi"}}` | Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests 10m and 64Mi, limited to 200m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi. The memory limiter and GOMEMLIMIT follow the memory limit. |
 | miggoCollector.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoCollector.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
 | miggoCollector.securityContext.readOnlyRootFilesystem | bool | `true` |  |
@@ -438,7 +438,7 @@ miggoRuntime:
 
 The Collector runs in 64Mi from this chart version on, with its queues on disk. That needs the Collector image the chart ships, or a later one: with `miggoCollector.image.tag` or `fullPath` pinned to an older image, remove the pin before upgrading, or the Collector does not start.
 
-That limit is meant for a Collector on every node. With `miggoCollector.instancePerNode: false`, one Collector takes the whole cluster's data, so set `miggoCollector.resources` for it.
+A single Collector for the whole cluster (`miggoCollector.instancePerNode: false`) gets 512Mi and more CPU instead. Values set in `miggoCollector.resources` override these. Either way, the Collector requests 256Mi of the node's disk for its queues.
 
 An exporter added with `miggoCollector.extraExporters` queues in memory by default. Put its queue on disk, or raise `miggoCollector.resources.limits.memory`:
 

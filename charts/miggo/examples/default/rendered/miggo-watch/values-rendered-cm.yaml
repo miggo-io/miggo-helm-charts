@@ -74,12 +74,8 @@ data:
         timeoutSeconds: ""
       replicas: 1
       resources:
-        limits:
-          cpu: 100m
-          memory: 64Mi
         requests:
-          cpu: 10m
-          memory: 64Mi
+          ephemeral-storage: 256Mi
       securityContext:
         allowPrivilegeEscalation: false
         capabilities:

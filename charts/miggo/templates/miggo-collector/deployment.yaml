@@ -155,9 +155,10 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
-          {{- if and (.Values.miggoCollector.useGOMEMLIMIT) ((((.Values.miggoCollector.resources).limits).memory))  }}
+          {{- $resources := include "miggo-collector.resources" . | fromYaml }}
+          {{- if and .Values.miggoCollector.useGOMEMLIMIT (($resources.limits).memory) }}
             - name: GOMEMLIMIT
-              value: {{ include "collectorGomemlimit" .Values.miggoCollector.resources.limits.memory | quote }}
+              value: {{ include "collectorGomemlimit" $resources.limits.memory | quote }}
           {{- end }}
           {{- with .Values.extraEnvs }}
             {{- toYaml . | nindent 12 }}
@@ -166,7 +167,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           resources:
-            {{- toYaml .Values.miggoCollector.resources | nindent 12 }}
+            {{- toYaml $resources | nindent 12 }}
           livenessProbe:
             httpGet:
               path: /health

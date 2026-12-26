@@ -23,16 +23,66 @@ tests:
           path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources
           value:
             limits:
-              cpu: 100m
+              cpu: 200m
               memory: 64Mi
             requests:
               cpu: 10m
               memory: 64Mi
+              ephemeral-storage: 256Mi
       - contains:
           path: spec.template.spec.containers[?(@.name == "miggo-collector")].env
           content:
             name: GOMEMLIMIT
             value: 32MiB
+
+  - it: should give a single Collector, which takes the whole cluster's data, 512Mi
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.instancePerNode: false
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources
+          value:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 200Mi
+              ephemeral-storage: 256Mi
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].env
+          content:
+            name: GOMEMLIMIT
+            value: 256MiB
+
+  - it: should drop a CPU limit set to null, and keep the other defaults
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.resources.limits.cpu: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources.limits
+          value:
+            memory: 64Mi
+
+  - it: should keep the memory the values set and default the rest
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.instancePerNode: false
+      miggoCollector.resources.limits.memory: 1Gi
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources.limits.memory
+          value: 1Gi
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources.requests.memory
+          value: 200Mi
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].env
+          content:
+            name: GOMEMLIMIT
+            value: 512MiB
 
   - it: should mount the queue from an emptyDir with no size limit, which would evict the pod
     template: templates/miggo-collector/deployment.yaml

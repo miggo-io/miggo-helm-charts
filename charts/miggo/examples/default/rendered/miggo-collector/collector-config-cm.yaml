@@ -446,15 +446,6 @@ data:
                 new_label: chart_version
                 new_value: "0.0.251"
 
-      batch/metrics:
-        timeout: 10s
-
-      batch/logs:
-        timeout: 10s
-
-      batch/traces:
-        timeout: 10s
-
       transform/k8s_metric:
         metric_statements:
         - context: metric
@@ -496,9 +487,6 @@ data:
 
       otlp_http:
         traces_endpoint: https://collector.miggo.io/v1/traces
-        metrics_endpoint: https://collector.miggo.io/v1/metrics
-        logs_endpoint: https://collector.miggo.io/v1/logs
-        profiles_endpoint: https://collector.miggo.io/v1development/profiles
         auth:
           authenticator: oauth2client
         retry_on_failure:
@@ -509,6 +497,9 @@ data:
           block_on_overflow: true
           num_consumers: 1
           storage: file_storage/queue
+          batch:
+            flush_timeout: 10s
+            min_size: 1048576
 
       otlp_http/logs:
         logs_endpoint: https://collector.miggo.io/v1/logs
@@ -630,7 +621,6 @@ data:
             - otlp
           processors:
             - memory_limiter/pod
-            - batch/traces
           exporters:
             - otlp_http
         logs:
