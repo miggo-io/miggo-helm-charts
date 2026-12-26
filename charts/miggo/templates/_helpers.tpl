@@ -198,6 +198,24 @@ The workload contract versioning flag, rendered only when enabled.
 {{- printf "%dMiB" (divf $memlimitBytes 0x1p20 | floor | int64) -}}
 {{- end }}
 
+{{/* Half the limit, not gomemlimit's 80%: the Collector's own binary takes most of the other half. */}}
+{{- define "collectorGomemlimit" }}
+{{- $memlimitBytes := include "convertMemToBytes" . | mulf 0.5 -}}
+{{- printf "%dMiB" (divf $memlimitBytes 0x1p20 | floor | int64) -}}
+{{- end }}
+
+{{/* A Go duration (500ms, 60s, 1m30s) in milliseconds. */}}
+{{- define "durationToMs" -}}
+{{- $ms := 0.0 -}}
+{{- $units := dict "ms" 1 "s" 1000 "m" 60000 "h" 3600000 -}}
+{{- range regexFindAll "[0-9.]+(ms|s|m|h)" . -1 -}}
+{{- $unit := regexFind "[a-z]+$" . -}}
+{{- $ms = addf $ms (mulf (trimSuffix $unit . | float64) (get $units $unit)) -}}
+{{- end -}}
+{{- if lt $ms 1.0 }}{{ fail (printf "%q is not a duration of 1ms or more, such as 60s" .) }}{{ end -}}
+{{- $ms | int64 -}}
+{{- end -}}
+
 {{/* Release timestamp stamped into Chart.yaml when the chart is packaged; empty for charts built outside the release pipeline. */}}
 {{- define "miggo.chartReleaseDate" -}}
 {{- index (.Chart.Annotations | default dict) "miggo.io/releaseDate" | default "" -}}

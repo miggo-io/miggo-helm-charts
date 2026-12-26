@@ -31,7 +31,6 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/miggo-collector/collector-config-cm.yaml") . | sha256sum }}
         checksum/diagnostic-config: {{ include (print $.Template.BasePath "/miggo-collector/diagnostic-pprof-config-cm.yaml") . | sha256sum }}
-        checksum/heartbeat-debug-config: {{ include (print $.Template.BasePath "/miggo-collector/heartbeat-debug-config-cm.yaml") . | sha256sum }}
         {{ if and .Values.config.mtls.enabled .Values.config.mtls.secret.create }}
         checksum/mtls: {{ include (print $.Template.BasePath "/mtls-secret.yaml") . | sha256sum }}
         {{- end }}
@@ -136,8 +135,6 @@ spec:
           args:
             - --config
             - /etc/collector/config.yaml
-            - --config
-            - /etc/collector/heartbeat-debug.yaml
             {{- if .Values.pprof.port }}
             - --config
             - /etc/collector/diagnostic-pprof.yaml
@@ -158,9 +155,10 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
-          {{- if and (.Values.miggoCollector.useGOMEMLIMIT) ((((.Values.miggoCollector.resources).limits).memory))  }}
+          {{- $resources := include "miggo-collector.resources" . | fromYaml }}
+          {{- if and .Values.miggoCollector.useGOMEMLIMIT (($resources.limits).memory) }}
             - name: GOMEMLIMIT
-              value: {{ include "gomemlimit" .Values.miggoCollector.resources.limits.memory | quote }}
+              value: {{ include "collectorGomemlimit" $resources.limits.memory | quote }}
           {{- end }}
           {{- with .Values.extraEnvs }}
             {{- toYaml . | nindent 12 }}
@@ -169,7 +167,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           resources:
-            {{- toYaml .Values.miggoCollector.resources | nindent 12 }}
+            {{- toYaml $resources | nindent 12 }}
           livenessProbe:
             httpGet:
               path: /health
@@ -189,9 +187,8 @@ spec:
             mountPath: /etc/collector/config.yaml
             subPath: config.yaml
             readOnly: true
-          - name: heartbeat-debug-config
-            mountPath: /etc/collector/heartbeat-debug.yaml
-            subPath: heartbeat-debug.yaml
+          - name: collector-queue
+            mountPath: /var/lib/miggo-collector
           {{- if .Values.pprof.port }}
           - name: diagnostic-pprof-config
             mountPath: /etc/collector/diagnostic-pprof.yaml
@@ -219,9 +216,9 @@ spec:
       - name: collector-config-cm
         configMap:
           name: collector-config-cm
-      - name: heartbeat-debug-config
-        configMap:
-          name: heartbeat-debug-config-cm
+      # No sizeLimit: the queues are bounded in bytes, and going over it would evict the pod with its data.
+      - name: collector-queue
+        emptyDir: {}
       {{- if .Values.pprof.port }}
       - name: diagnostic-pprof-config
         configMap:

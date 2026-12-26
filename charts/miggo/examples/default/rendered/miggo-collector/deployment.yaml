@@ -6,10 +6,10 @@ metadata:
   name: example-collector
   namespace: default
   labels:
-    helm.sh/chart: miggo-0.0.250
+    helm.sh/chart: miggo-0.0.251
     app.kubernetes.io/name: miggo-collector
     app.kubernetes.io/instance: example
-    app.kubernetes.io/version: "v26.1203.1"
+    app.kubernetes.io/version: "v26.1225.2"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -21,17 +21,16 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: fb1108477a1d231c1ad229bcbd7b2050fa1c8ec3e8a176e2e115b6afa4cd1652
-        checksum/diagnostic-config: f7c645a21cfa68a75d3de29c863010a9d53478d4e2b819ba64b39c02719a447e
-        checksum/heartbeat-debug-config: d72c105d89be1b4ee6569477f8b4a8f7efdf00a2919169c9787d4df141da0d46
+        checksum/config: e416f136df2e675b7ce193e861132ffda4575d19112c287f6de17674beeb0cb0
+        checksum/diagnostic-config: 773ed3bf24bf016838588cb4e6c2e1aaf2b597692e7df7617e6291dec8324168
         
       labels:
         component: collector
         miggo.io/app: example-collector
-        helm.sh/chart: miggo-0.0.250
+        helm.sh/chart: miggo-0.0.251
         app.kubernetes.io/name: miggo-collector
         app.kubernetes.io/instance: example
-        app.kubernetes.io/version: "v26.1203.1"
+        app.kubernetes.io/version: "v26.1225.2"
         app.kubernetes.io/managed-by: Helm
         miggo.io/pprof-port: "6050"
     spec:
@@ -43,7 +42,7 @@ spec:
       serviceAccountName: example-collector
       initContainers:
         - name: collector-init-container
-          image: "registry.miggo.io/miggo/miggo-collector:v26.1203.1"
+          image: "registry.miggo.io/miggo/miggo-collector:v26.1225.2"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -91,13 +90,11 @@ spec:
             runAsUser: 65532
             seccompProfile:
               type: RuntimeDefault
-          image: "registry.miggo.io/miggo/miggo-collector:v26.1203.1"
+          image: "registry.miggo.io/miggo/miggo-collector:v26.1225.2"
           imagePullPolicy: IfNotPresent
           args:
             - --config
             - /etc/collector/config.yaml
-            - --config
-            - /etc/collector/heartbeat-debug.yaml
             - --config
             - /etc/collector/diagnostic-pprof.yaml
             - --feature-gates
@@ -109,14 +106,15 @@ spec:
                 fieldRef:
                   fieldPath: spec.nodeName
             - name: GOMEMLIMIT
-              value: "400MiB"
+              value: "32MiB"
           resources:
             limits:
-              cpu: 100m
-              memory: 500Mi
+              cpu: 150m
+              memory: 64Mi
             requests:
               cpu: 10m
-              memory: 200Mi
+              ephemeral-storage: 256Mi
+              memory: 64Mi
           livenessProbe:
             httpGet:
               path: /health
@@ -136,9 +134,8 @@ spec:
             mountPath: /etc/collector/config.yaml
             subPath: config.yaml
             readOnly: true
-          - name: heartbeat-debug-config
-            mountPath: /etc/collector/heartbeat-debug.yaml
-            subPath: heartbeat-debug.yaml
+          - name: collector-queue
+            mountPath: /var/lib/miggo-collector
           - name: diagnostic-pprof-config
             mountPath: /etc/collector/diagnostic-pprof.yaml
             subPath: diagnostic-pprof.yaml
@@ -153,9 +150,9 @@ spec:
       - name: collector-config-cm
         configMap:
           name: collector-config-cm
-      - name: heartbeat-debug-config
-        configMap:
-          name: heartbeat-debug-config-cm
+      # No sizeLimit: the queues are bounded in bytes, and going over it would evict the pod with its data.
+      - name: collector-queue
+        emptyDir: {}
       - name: diagnostic-pprof-config
         configMap:
           name: diagnostic-pprof-config-cm

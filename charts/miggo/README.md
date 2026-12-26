@@ -122,7 +122,6 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggo.clusterName | string | `"kubernetes-cluster"` | Name of the Kubernetes cluster |
 | miggoCollector.accessKeyMountLocation | string | `"/etc/miggo-access-key"` | An internal locaiton to mount the access key file within the container |
 | miggoCollector.annotations | object | `{}` | Component-specific annotations |
-| miggoCollector.config.heartbeatInterval | string | `"2m"` | Batch timeout for the heartbeat debug pipelines (logs/metrics/profiles/traces). Controls how often the `debug` exporter prints a counts-only summary line. |
 | miggoCollector.config.internalLogVerbosity | string | `"INFO"` | Telemetry log verbosity level (`INFO`, `DEBUG`, `WARN` or `ERROR`) |
 | miggoCollector.config.logVerbosity | string | `"basic"` | Log verbosity level (`detailed`, `normal`, or `basic`) |
 | miggoCollector.enabled | bool | `true` | Enable Collector component |
@@ -150,7 +149,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.probes.failureThreshold | string | `""` | Override global probes.failureThreshold for miggo-collector |
 | miggoCollector.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-collector |
 | miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false) |
-| miggoCollector.resources | object | `{"limits":{"cpu":"100m","memory":"500Mi"},"requests":{"cpu":"10m","memory":"200Mi"}}` | Resource requirements |
+| miggoCollector.resources | object | `{"requests":{"ephemeral-storage":"256Mi"}}` | Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests 10m and 64Mi, limited to 150m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi. The memory limiter and GOMEMLIMIT follow the memory limit. |
 | miggoCollector.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoCollector.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
 | miggoCollector.securityContext.readOnlyRootFilesystem | bool | `true` |  |
@@ -162,7 +161,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.service.labels | object | `{}` | Service labels |
 | miggoCollector.service.ports | list | `[{"name":"http","port":4318,"protocol":"TCP","targetPort":4318},{"name":"grpc","port":4317,"protocol":"TCP","targetPort":4317}]` | Service ports |
 | miggoCollector.service.type | string | `"ClusterIP"` | Service type |
-| miggoCollector.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
+| miggoCollector.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 50% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoCollector.volumeMounts | list | `[]` | Additional volume mounts |
 | miggoCollector.volumes | list | `[]` | Additional volumes |
 | miggoRuntime.affinity | object | `{}` | Affinity settings for the miggo-runtime DaemonSet. Global affinity specified in .Values.affinity will be merged with this configuration. |
@@ -287,7 +286,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoScanner.volumes | list | `[]` | Additional volumes |
 | miggoWatch.annotations | object | `{}` | Component-specific annotations |
 | miggoWatch.config.disableCompression | bool | `false` | Disable compression for data transfer |
-| miggoWatch.config.exclude | string | `"pod,replica-set"` | Exclude those components from the report (comma separated list of persistent-volume-claim daemon-set stateful-set ingress ingress-class http-route network-policy namespace service-account persistent-volume cron-job node deployment job replica-set gateway-class pod service) |
+| miggoWatch.config.exclude | string | `"pod,replica-set,job,persistent-volume,persistent-volume-claim,service-account,network-policy"` | Exclude those components from the report (comma separated list of persistent-volume-claim daemon-set stateful-set ingress ingress-class http-route network-policy namespace service-account persistent-volume cron-job node deployment job replica-set gateway-class pod service) |
 | miggoWatch.config.imageTrackerInterval | string | `"1h"` | Interval for sending a snapshot of cluster images |
 | miggoWatch.config.interval | string | `"1h"` | Interval for scanning Kubernetes resources |
 | miggoWatch.enabled | bool | `true` | Enable Miggo Watch component |
@@ -436,6 +435,26 @@ miggoRuntime:
     appArmorProfile: null
     seLinuxOptions: null
 ```
+
+The Collector runs in 64Mi from this chart version on, with its queues on disk. That needs the Collector image the chart ships, or a later one: with `miggoCollector.image.tag` or `fullPath` pinned to an older image, remove the pin before upgrading, or the Collector does not start.
+
+A single Collector for the whole cluster (`miggoCollector.instancePerNode: false`) gets 512Mi and more CPU instead. In both modes the Collector also requests 256Mi of the node's disk for its queues. Values set in `miggoCollector.resources` override all of these.
+
+An exporter added with `miggoCollector.extraExporters` queues in memory by default. Put its queue on disk, or raise `miggoCollector.resources.limits.memory`:
+
+```yaml
+miggoCollector:
+  extraExporters:
+    otlp_http/second:
+      endpoint: https://otel.example.com
+      sending_queue:
+        sizer: bytes
+        queue_size: 16777216
+        storage: file_storage/queue
+  extraExporterNames: [otlp_http/second]
+```
+
+The Collector no longer serves its own metrics on port 8889; Miggo still receives them. `miggoCollector.config.heartbeatInterval` has no effect and can be removed. Miggo Watch also leaves out jobs, persistent volumes and their claims, service accounts and network policies, unless `miggoWatch.config.exclude` is set.
 
 When rendering the chart without a cluster (`helm template`, Argo CD, kustomize), pass the target's `--kube-version`: the runtime's AppArmor setting is a field from Kubernetes 1.30 and an annotation before it.
 

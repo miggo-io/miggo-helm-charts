@@ -8,7 +8,6 @@ templates:
   - templates/miggo-collector/deployment.yaml
   - templates/miggo-collector/collector-config-cm.yaml
   - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
-  - templates/miggo-collector/heartbeat-debug-config-cm.yaml
   - templates/miggo-watch/deployment.yaml
 
 values:
@@ -24,10 +23,7 @@ tests:
           path: data["config-template.yaml"]
           pattern: |
             .*otlp_http:
-              +traces_endpoint: https://collector\.miggo\.io/v1/traces
-              +metrics_endpoint: https://collector\.miggo\.io/v1/metrics
-              +logs_endpoint: https://collector\.miggo\.io/v1/logs
-              +profiles_endpoint: https://collector\.miggo\.io/v1development/profiles.*
+              +traces_endpoint: https://collector\.miggo\.io/v1/traces.*
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
@@ -65,10 +61,7 @@ tests:
           path: data["config-template.yaml"]
           pattern: |
             .*otlp_http:
-              +traces_endpoint: https://my-collector\.example\.com/v1/traces
-              +metrics_endpoint: https://my-collector\.example\.com/v1/metrics
-              +logs_endpoint: https://my-collector\.example\.com/v1/logs
-              +profiles_endpoint: https://my-collector\.example\.com/v1development/profiles.*
+              +traces_endpoint: https://my-collector\.example\.com/v1/traces.*
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |

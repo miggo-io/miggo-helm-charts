@@ -60,7 +60,8 @@ data:
           authenticator: oauth2client
         sending_queue:
           sizer: bytes
-          queue_size: 16777216
+          queue_size: 1048576
+          num_consumers: 1
 
     service:
       pipelines:
@@ -68,6 +69,7 @@ data:
           receivers:
             - receiver_creator/diagnostics
           processors:
+            - memory_limiter/pod
             - resource/diagnostics
           exporters:
             - otlp_http/diagnostics

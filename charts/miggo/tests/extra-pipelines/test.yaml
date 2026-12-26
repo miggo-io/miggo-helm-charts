@@ -19,11 +19,11 @@ tests:
         extraPipelines:
           traces/prod:
             receivers: [otlp]
-            processors: [batch/traces]
+            processors: [memory_limiter/pod]
             exporters: [otlphttp]
           logs/prod:
             receivers: [otlp]
-            processors: [batch/logs]
+            processors: [memory_limiter/pod]
             exporters: [otlphttp]
     asserts:
       - matchRegex:
@@ -53,7 +53,7 @@ tests:
         extraPipelines:
           traces/prod:
             receivers: [otlp]
-            processors: [batch/traces, resource/prod, attributes/prod]
+            processors: [memory_limiter/pod, resource/prod, attributes/prod]
             exporters: [otlphttp/prod]
     asserts:
       # traces/prod block contains each expected processor and the prod exporter.
@@ -64,7 +64,7 @@ tests:
           pattern: "(?s)traces/prod:.*?- otlphttp/prod"
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: "(?s)traces/prod:.*?- batch/traces"
+          pattern: "(?s)traces/prod:.*?- memory_limiter/pod"
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: "(?s)traces/prod:.*?- resource/prod"
@@ -95,7 +95,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: "(?s)traces:.*?- batch/traces"
+          pattern: '(?m)^    traces:\n      receivers:\n        - otlp\n      processors:\n        - memory_limiter/pod\n'
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: "(?s)traces:.*?- otlp_http"

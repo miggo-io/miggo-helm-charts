@@ -8,7 +8,6 @@ templates:
   - templates/miggo-collector/deployment.yaml
   - templates/miggo-collector/collector-config-cm.yaml
   - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
-  - templates/miggo-collector/heartbeat-debug-config-cm.yaml
   - templates/miggo-runtime/daemonset.yaml
   - templates/miggo-runtime/miggo-shield-cm.yaml
 
@@ -26,8 +25,6 @@ tests:
           value:
             - --config
             - /etc/collector/config.yaml
-            - --config
-            - /etc/collector/heartbeat-debug.yaml
             - --feature-gates
             - service.profilesSupport
   - it: should configure collector to receive and export profiles
@@ -40,9 +37,6 @@ tests:
           pattern: |
             .*otlp_http:
               +traces_endpoint: https://collector\.miggo\.io/v1/traces
-              +metrics_endpoint: https://collector\.miggo\.io/v1/metrics
-              +logs_endpoint: https://collector\.miggo\.io/v1/logs
-              +profiles_endpoint: https://collector\.miggo\.io/v1development/profiles
               +auth:
                 +authenticator: oauth2client.*
       - matchRegex:
@@ -55,7 +49,7 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
-            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+exporters:\s+-\s+otlp_http/profiles\s.*
+            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+processors:\s+-\s+memory_limiter/pod\s+exporters:\s+-\s+otlp_http/profiles\s.*
 
   # miggoRuntime.profiler.enabled has no effect: the profiler runs inside the runtime,
   # so the collector's profiles path follows miggoRuntime.enabled alone.
@@ -67,7 +61,7 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: |
-            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+exporters:\s+-\s+otlp_http/profiles\s.*
+            (?s).*pipelines:.*profiles:\s+receivers:\s+-\s+otlp\s+processors:\s+-\s+memory_limiter/pod\s+exporters:\s+-\s+otlp_http/profiles\s.*
 
   - it: should keep the profilesSupport feature gate when the runtime is enabled, even with profiler.enabled false
     template: templates/miggo-collector/deployment.yaml

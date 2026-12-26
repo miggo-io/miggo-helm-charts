@@ -1,0 +1,153 @@
+# The Collector runs on every node of a cluster. These settings keep it within its memory limit together,
+# so raising one of them, or adding an unbounded one, is a decision and not a side effect.
+suite: collector footprint
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-collector/deployment.yaml
+  - templates/miggo-collector/collector-config-cm.yaml
+  - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+  - templates/miggo-watch/deployment.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: should default the Collector to 64Mi, with GOMEMLIMIT at half of it
+    template: templates/miggo-collector/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources
+          value:
+            limits:
+              cpu: 150m
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 64Mi
+              ephemeral-storage: 256Mi
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].env
+          content:
+            name: GOMEMLIMIT
+            value: 32MiB
+
+  - it: should give a single Collector, which takes the whole cluster's data, 512Mi
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.instancePerNode: false
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources
+          value:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 200Mi
+              ephemeral-storage: 256Mi
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].env
+          content:
+            name: GOMEMLIMIT
+            value: 256MiB
+
+  - it: should drop a CPU limit set to null, and keep the other defaults
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.resources.limits.cpu: null
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources.limits
+          value:
+            memory: 64Mi
+
+  - it: should keep the memory the values set and default the rest
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.instancePerNode: false
+      miggoCollector.resources.limits.memory: 1Gi
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources.limits.memory
+          value: 1Gi
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].resources.requests.memory
+          value: 200Mi
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].env
+          content:
+            name: GOMEMLIMIT
+            value: 512MiB
+
+  - it: should mount the queue from an emptyDir with no size limit, which would evict the pod
+    template: templates/miggo-collector/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "miggo-collector")].volumeMounts
+          content:
+            name: collector-queue
+            mountPath: /var/lib/miggo-collector
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: collector-queue
+            emptyDir: {}
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  file_storage/queue:\n    directory: /var/lib/miggo-collector\n    recreate: true\n'
+        template: templates/miggo-collector/collector-config-cm.yaml
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  extensions:\n(?:    - .*\n)*?    - file_storage/queue\n'
+        template: templates/miggo-collector/collector-config-cm.yaml
+
+  - it: should bound memory by the pod's limit
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  memory_limiter/pod:\n    check_interval: 100ms\n    limit_percentage: 62\n    spike_limit_percentage: 12\n'
+
+  - it: should start every pipeline with the memory limiter
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    [a-z]+(?:/[a-z0-9]+)?:\n      receivers:\n(?:        - .*\n)+      (?:exporters:|processors:\n        - (?:[^m]|m[^e]))'
+      - notMatchRegex:
+          path: data["diagnostic-pprof.yaml"]
+          pattern: '(?m)^    [a-z]+(?:/[a-z0-9]+)?:\n      receivers:\n(?:        - .*\n)+      (?:exporters:|processors:\n        - (?:[^m]|m[^e]))'
+        template: templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+
+  - it: should receive its own telemetry apart from the sensor's data, and never scrape itself
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      config.metrics.interval: 1m30s
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^  otlp/self:\n    protocols:\n      http:\n        endpoint: "127\.0\.0\.1:4320"\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    metrics/collector:\n      receivers:\n        - otlp/self\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: '(?m)^    logs/self:\n      receivers:\n        - otlp/self\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'periodic:\n\s+interval: 90000\n'
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'prometheus'
+
+  - it: should not have the Watch send kinds nothing reads
+    template: templates/miggo-watch/deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --exclude=pod,replica-set,job,persistent-volume,persistent-volume-claim,service-account,network-policy
