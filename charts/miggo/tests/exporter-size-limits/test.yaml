@@ -96,13 +96,13 @@ tests:
           pattern: '(?m)^  otlp_http/metrics:\n    metrics_endpoint: \S+/v1/metrics\n(?:    .*\n)*?    retry_on_failure:\n      max_elapsed_time: 0\n    sending_queue:\n      sizer: bytes\n      queue_size: 16777216\n      block_on_overflow: true\n      num_consumers: 1\n      storage: file_storage/queue\n      batch:\n        flush_timeout: 10s\n        min_size: 1048576\n(?:        # .*\n)?        max_size: 4194304\n'
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: '(?m)^    metrics\/sensors:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/metrics\n'
+          pattern: '(?m)^    metrics\/sensors:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/metrics\n(?:\n|    \S)'
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: '(?m)^    metrics\/collector:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/metrics\n'
+          pattern: '(?m)^    metrics\/collector:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/metrics\n(?:\n|    \S)'
       - matchRegex:
           path: data["config-template.yaml"]
-          pattern: '(?m)^    metrics\/k8s:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/metrics\n'
+          pattern: '(?m)^    metrics\/k8s:\n(?:      .*\n|        .*\n)*?      exporters:\n        - otlp_http/metrics\n(?:\n|    \S)'
 
   - it: should queue otlp_http on disk too, for extra pipelines and traces
     template: templates/miggo-collector/collector-config-cm.yaml
