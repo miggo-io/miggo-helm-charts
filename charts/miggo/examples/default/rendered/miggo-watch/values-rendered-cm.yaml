@@ -45,7 +45,6 @@ data:
       accessKeyMountLocation: /etc/miggo-access-key
       annotations: {}
       config:
-        heartbeatInterval: 2m
         internalLogVerbosity: INFO
         logVerbosity: basic
       enabled: true
@@ -77,10 +76,10 @@ data:
       resources:
         limits:
           cpu: 100m
-          memory: 500Mi
+          memory: 64Mi
         requests:
           cpu: 10m
-          memory: 200Mi
+          memory: 64Mi
       securityContext:
         allowPrivilegeEscalation: false
         capabilities:
@@ -267,7 +266,7 @@ data:
       annotations: {}
       config:
         disableCompression: false
-        exclude: pod,replica-set
+        exclude: pod,replica-set,job,persistent-volume,persistent-volume-claim,service-account,network-policy
         imageTrackerInterval: 1h
         interval: 1h
       enabled: true

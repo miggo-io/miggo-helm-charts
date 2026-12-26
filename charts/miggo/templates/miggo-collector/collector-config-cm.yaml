@@ -24,6 +24,11 @@ data:
         lease_duration: 75s
         renew_deadline: 50s
         retry_period: 10s
+      # Queues wait on disk, so a backend outage costs no memory. recreate: a corrupt queue must not
+      # crash-loop the pod.
+      file_storage/queue:
+        directory: /var/lib/miggo-collector
+        recreate: true
 
       {{- with .Values.miggoCollector.extraExtensions }}
       {{- toYaml . | nindent 6 }}
@@ -40,20 +45,11 @@ data:
               # Longer than the 90s after which the sensor's own components close an idle connection.
               idle_timeout: 120s
 
-      prometheus:
-        config:
-          scrape_configs:
-            - job_name: 'collector'
-              scrape_interval: {{ .Values.config.metrics.interval }}
-              static_configs:
-                - targets: [ 'localhost:8888' ]
-              metric_relabel_configs:
-                - target_label: "miggo-name"
-                  replacement: "{{ .Values.miggo.clusterName }}"
-                - target_label: "node-name"
-                  replacement: "${env:NODE_NAME}"
-                - target_label: "deployment-type"
-                  replacement: "{{ if .Values.miggoCollector.instancePerNode }}daemonset{{ else }}deployment{{ end }}"
+      # The Collector's own logs and metrics. A receiver shared with the sensor's data would copy all of it.
+      otlp/self:
+        protocols:
+          http:
+            endpoint: "127.0.0.1:4320"
 
       k8s_cluster:
         k8s_leader_elector: k8s_leader_elector
@@ -71,6 +67,25 @@ data:
           - {{ include "miggo.namespace" . }}
 
     processors:
+      # Refuses data, which senders retry, before the pod reaches its memory limit. Percentages follow
+      # resources.limits.memory; the Collector's binary takes the rest.
+      memory_limiter/pod:
+        check_interval: 100ms
+        limit_percentage: 62
+        spike_limit_percentage: 12
+
+      # Gives the Collector's own metrics the names and labels the backend knows.
+      transform/self-metrics:
+        metric_statements:
+        - context: metric
+          statements:
+            - set(metric.unit, "")
+        - context: datapoint
+          statements:
+            - set(datapoint.attributes["miggo-name"], "{{ .Values.miggo.clusterName }}")
+            - set(datapoint.attributes["node-name"], "${env:NODE_NAME}")
+            - set(datapoint.attributes["deployment-type"], "{{ if .Values.miggoCollector.instancePerNode }}daemonset{{ else }}deployment{{ end }}")
+
       metrics_transform:
         transforms:
           - include: 'otelcol_(.*)'
@@ -125,14 +140,6 @@ data:
             - delete_key(datapoint.attributes, "container.image.name")
             - delete_key(datapoint.attributes, "container.image.tag")
 
-      filter/self-logs:
-        logs:
-          include:
-            match_type: strict
-            resource_attributes:
-              - key: origin
-                value: "selflogs"
-
       transform/collector-self-logs:
         log_statements:
           - context: resource
@@ -149,12 +156,11 @@ data:
       {{- toYaml . | nindent 6 }}
       {{- end }}
 
+    # Every queue is bounded in bytes, on disk, and sent by one consumer: what is in flight is in memory.
+    # max_elapsed_time 0 keeps retrying, as the default drops data after five minutes.
     exporters:
       debug:
         verbosity: "{{ .Values.miggoCollector.config.logVerbosity }}"
-
-      prometheus:
-        endpoint: 0.0.0.0:8889
 
       otlp_http:
         traces_endpoint: {{ include "collectorUrl" . }}/v1/traces
@@ -169,6 +175,14 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        retry_on_failure:
+          max_elapsed_time: 0
+        sending_queue:
+          sizer: bytes
+          queue_size: 16777216
+          block_on_overflow: true
+          num_consumers: 1
+          storage: file_storage/queue
 
       otlp_http/logs:
         logs_endpoint: {{ include "collectorUrl" . }}/v1/logs
@@ -180,12 +194,18 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        retry_on_failure:
+          max_elapsed_time: 0
         sending_queue:
           sizer: bytes
-          queue_size: 33554432
+          queue_size: 67108864
+          block_on_overflow: true
+          num_consumers: 1
+          storage: file_storage/queue
           batch:
             flush_timeout: 10s
-            min_size: 4194304
+            min_size: 1048576
+            # A record over max_size is dropped, so it stays above the largest Watch or Scanner one.
             max_size: 25165824
 
       otlp_http/metrics:
@@ -198,9 +218,14 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        retry_on_failure:
+          max_elapsed_time: 0
         sending_queue:
           sizer: bytes
-          queue_size: 8388608
+          queue_size: 16777216
+          block_on_overflow: true
+          num_consumers: 1
+          storage: file_storage/queue
           batch:
             flush_timeout: 10s
             min_size: 1048576
@@ -217,9 +242,14 @@ data:
           key_file: /etc/collector/mtls/tls.key
           insecure_skip_verify: true
         {{- end }}
+        retry_on_failure:
+          max_elapsed_time: 0
         sending_queue:
           sizer: bytes
-          queue_size: 33554432
+          queue_size: 67108864
+          block_on_overflow: true
+          num_consumers: 1
+          storage: file_storage/queue
 
       {{- with .Values.miggoCollector.extraExporters }}
       {{- toYaml . | nindent 6 }}
@@ -239,20 +269,22 @@ data:
                 exporter:
                   otlp:
                     protocol: http/protobuf
-                    endpoint: localhost:4318
+                    endpoint: 127.0.0.1:4320
                     insecure: true
         metrics:
           level: detailed
           readers:
-          - pull:
+          - periodic:
+              interval: {{ include "durationToMs" .Values.config.metrics.interval }}
               exporter:
-                prometheus:
-                  host: "0.0.0.0"
-                  port: 8888
+                otlp:
+                  protocol: http/protobuf
+                  endpoint: http://127.0.0.1:4320/v1/metrics
       extensions:
         - health_check
         - oauth2client
         - k8s_leader_elector
+        - file_storage/queue
         {{- if .Values.pprof.port }}
         - k8s_observer
         - pprof
@@ -265,6 +297,8 @@ data:
         profiles:
           receivers:
             - otlp
+          processors:
+            - memory_limiter/pod
           exporters:
             - otlp_http/profiles
             {{- range .Values.miggoCollector.extraExporterNames }}
@@ -274,28 +308,27 @@ data:
         metrics/sensors:
           receivers:
             - otlp
-          {{- with .Values.miggoCollector.extraProcessorNames }}
           processors:
-            {{- range . }}
+            - memory_limiter/pod
+            {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}
-          {{- end }}
           exporters:
-            - prometheus
             - otlp_http/metrics
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
             {{- end }}
         metrics/collector:
           receivers:
-            - prometheus
+            - otlp/self
           processors:
+            - memory_limiter/pod
+            - transform/self-metrics
             - metrics_transform
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}
           exporters:
-            - prometheus
             - otlp_http/metrics
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
@@ -305,12 +338,12 @@ data:
           receivers:
             - k8s_cluster
           processors:
+            - memory_limiter/pod
             - transform/k8s_metric
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}
           exporters:
-            - prometheus
             - otlp_http/metrics
             {{- range .Values.miggoCollector.extraExporterNames }}
             - {{ . }}
@@ -320,6 +353,7 @@ data:
           receivers:
             - otlp
           processors:
+            - memory_limiter/pod
             - batch/traces
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
@@ -332,12 +366,11 @@ data:
         logs:
           receivers:
             - otlp
-          {{- with .Values.miggoCollector.extraProcessorNames }}
           processors:
-            {{- range . }}
+            - memory_limiter/pod
+            {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}
-          {{- end }}
           exporters:
             - otlp_http/logs
             {{- range .Values.miggoCollector.extraExporterNames }}
@@ -345,9 +378,9 @@ data:
             {{- end }}
         logs/self:
           receivers:
-            - otlp
+            - otlp/self
           processors:
-            - filter/self-logs
+            - memory_limiter/pod
             - transform/collector-self-logs
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}

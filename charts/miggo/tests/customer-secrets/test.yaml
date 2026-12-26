@@ -11,7 +11,6 @@ templates:
   - templates/miggo-collector/deployment.yaml
   - templates/miggo-collector/collector-config-cm.yaml
   - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
-  - templates/miggo-collector/heartbeat-debug-config-cm.yaml
   - templates/image-pull-secret.yaml
 
 values:

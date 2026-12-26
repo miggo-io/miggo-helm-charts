@@ -220,7 +220,7 @@ miggoWatch:
     # -- Disable compression for data transfer
     disableCompression: false
     # -- Exclude those components from the report (comma separated list of persistent-volume-claim daemon-set stateful-set ingress ingress-class http-route network-policy namespace service-account persistent-volume cron-job node deployment job replica-set gateway-class pod service)
-    exclude: "pod,replica-set"
+    exclude: "pod,replica-set,job,persistent-volume,persistent-volume-claim,service-account,network-policy"
 
   # -- When enabled, the chart will set the GOMEMLIMIT env var to 80% of the
   # configured resources.limits.memory. If no resources.limits.memory are
@@ -675,24 +675,22 @@ miggoCollector:
     logVerbosity: basic
     # -- Telemetry log verbosity level (`INFO`, `DEBUG`, `WARN` or `ERROR`)
     internalLogVerbosity: INFO
-    # -- Batch timeout for the heartbeat debug pipelines (logs/metrics/profiles/traces).
-    # Controls how often the `debug` exporter prints a counts-only summary line.
-    heartbeatInterval: 2m
 
-  # -- When enabled, the chart will set the GOMEMLIMIT env var to 80% of the
+  # -- When enabled, the chart will set the GOMEMLIMIT env var to 50% of the
   # configured resources.limits.memory. If no resources.limits.memory are
   # defined then enabling does nothing. It is HIGHLY recommend to enable this
   # setting and set a value for resources.limits.memory.
   useGOMEMLIMIT: true
 
-  # -- Resource requirements
+  # -- Resource requirements. The Collector runs on every node, so its memory limit is a budget:
+  # its queues wait on disk, and its memory limiter and GOMEMLIMIT follow resources.limits.memory.
   resources:
     limits:
       cpu: 100m
-      memory: 500Mi
+      memory: 64Mi
     requests:
       cpu: 10m
-      memory: 200Mi
+      memory: 64Mi
 
   probes:
     # -- Override global probes.timeoutSeconds for miggo-collector
