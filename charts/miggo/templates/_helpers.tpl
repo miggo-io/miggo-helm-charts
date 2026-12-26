@@ -212,6 +212,7 @@ The workload contract versioning flag, rendered only when enabled.
 {{- $unit := regexFind "[a-z]+$" . -}}
 {{- $ms = addf $ms (mulf (trimSuffix $unit . | float64) (get $units $unit)) -}}
 {{- end -}}
+{{- if lt $ms 1.0 }}{{ fail (printf "%q is not a duration of 1ms or more, such as 60s" .) }}{{ end -}}
 {{- $ms | int64 -}}
 {{- end -}}
 
