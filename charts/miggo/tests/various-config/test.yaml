@@ -71,16 +71,18 @@ tests:
       - notExists:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].env[?(@.name == "GOMEMLIMIT")]
 
-  - it: miggo-runtime GOMEMLIMIT is 80% of the runtime's memory request
+  - it: miggo-runtime GOMEMLIMIT is 80% of the runtime's memory limit
     template: templates/miggo-runtime/daemonset.yaml
     set:
       miggoRuntime:
         resources:
           requests:
+            memory: 512Mi
+          limits:
             memory: 1Gi
         profiler:
           resources:
-            requests:
+            limits:
               memory: 256Mi
     asserts:
       - contains:
@@ -88,6 +90,17 @@ tests:
           content:
             name: GOMEMLIMIT
             value: "819MiB"
+
+  - it: miggo-runtime has no GOMEMLIMIT without a memory limit
+    template: templates/miggo-runtime/daemonset.yaml
+    set:
+      miggoRuntime:
+        resources:
+          limits:
+            memory: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].env[?(@.name == "GOMEMLIMIT")]
 
   - it: miggo-watch denies its own install namespace by default
     template: templates/miggo-watch/deployment.yaml

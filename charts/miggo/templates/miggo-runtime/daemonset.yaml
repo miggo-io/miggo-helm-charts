@@ -130,9 +130,9 @@ spec:
           {{- toYaml . | nindent 10 }}
           {{- end }}
           env:
-          {{- if and .Values.miggoRuntime.useGOMEMLIMIT .Values.miggoRuntime.resources.requests.memory }}
+          {{- if and .Values.miggoRuntime.useGOMEMLIMIT (((.Values.miggoRuntime.resources).limits).memory) }}
           - name: GOMEMLIMIT
-            value: {{ include "gomemlimit" .Values.miggoRuntime.resources.requests.memory | quote }}
+            value: {{ include "gomemlimit" .Values.miggoRuntime.resources.limits.memory | quote }}
           {{- end }}
           {{- with (include "miggo.chartReleaseDate" .) }}
           - name: MIGGO_RUNTIME_CHART_RELEASE_DATE
