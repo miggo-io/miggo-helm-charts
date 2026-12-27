@@ -1,0 +1,87 @@
+suite: the Collector runs wherever the Runtime does
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-collector/deployment.yaml
+  - templates/miggo-collector/collector-config-cm.yaml
+  - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
+  - templates/miggo-runtime/daemonset.yaml
+
+values:
+  - values.yaml
+
+set:
+  miggoRuntime.enabled: true
+
+tests:
+  - it: has no tolerations by default
+    templates:
+      - templates/miggo-collector/deployment.yaml
+      - templates/miggo-runtime/daemonset.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.tolerations
+
+  - it: takes the Runtime's tolerations on every node, after the global ones, as the Runtime does
+    templates:
+      - templates/miggo-collector/deployment.yaml
+      - templates/miggo-runtime/daemonset.yaml
+    set:
+      tolerations:
+        - key: dedicated
+          operator: Exists
+      miggoRuntime.tolerations:
+        - key: gpu
+          operator: Exists
+          effect: NoSchedule
+    asserts:
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: dedicated
+              operator: Exists
+            - key: gpu
+              operator: Exists
+              effect: NoSchedule
+
+  - it: takes the Runtime's tolerations without global ones
+    templates:
+      - templates/miggo-collector/deployment.yaml
+      - templates/miggo-runtime/daemonset.yaml
+    set:
+      miggoRuntime.tolerations:
+        - operator: Exists
+    asserts:
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - operator: Exists
+
+  - it: keeps a single Collector off the nodes only the Runtime tolerates
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.instancePerNode: false
+      miggoRuntime.tolerations:
+        - operator: Exists
+    asserts:
+      - isKind:
+          of: Deployment
+      - notExists:
+          path: spec.template.spec.tolerations
+
+  - it: gives a single Collector the global tolerations
+    template: templates/miggo-collector/deployment.yaml
+    set:
+      miggoCollector.instancePerNode: false
+      tolerations:
+        - key: dedicated
+          operator: Exists
+    asserts:
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: dedicated
+              operator: Exists

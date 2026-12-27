@@ -400,8 +400,8 @@ miggoRuntime:
   nodeSelector:
     kubernetes.io/os: linux
 
-  # -- Tolerations for the miggo-runtime DaemonSet.  Global tolerations specified in
-  # .Values.tolerations will be merged with this list.
+  # -- Tolerations for the miggo-runtime DaemonSet, and for the Collector's with miggoCollector.instancePerNode: the
+  # Runtime sends only to the Collector on its node. Merged with the global tolerations in .Values.tolerations.
   tolerations: []
 
   # -- Affinity settings for the miggo-runtime DaemonSet. Global affinity specified in

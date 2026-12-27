@@ -238,7 +238,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.securityContext.seLinuxOptions.type | string | `"spc_t"` |  |
 | miggoRuntime.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | miggoRuntime.shield.config | object | `{}` | The `config:` body of the MiggoShield document, passed through verbatim (the chart adds only the kind/version envelope), so keys are the sensor's own snake_case and policy can be copied from its docs unchanged. Empty ships no policy and arms nothing. Requires the `python` and `hotspot` tracers, and `php` for a php section. |
-| miggoRuntime.tolerations | list | `[]` | Tolerations for the miggo-runtime DaemonSet.  Global tolerations specified in .Values.tolerations will be merged with this list. |
+| miggoRuntime.tolerations | list | `[]` | Tolerations for the miggo-runtime DaemonSet, and for the Collector's with miggoCollector.instancePerNode: the Runtime sends only to the Collector on its node. Merged with the global tolerations in .Values.tolerations. |
 | miggoRuntime.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoRuntime.volumeMounts | list | `[]` | Additional volume mounts for all containers |
 | miggoRuntime.volumes | list | `[]` |  |
