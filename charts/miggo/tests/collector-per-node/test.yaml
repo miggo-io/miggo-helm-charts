@@ -138,3 +138,20 @@ tests:
       - notContains:
           path: spec.template.spec.containers[?(@.name == "miggo-scanner")].args
           content: --cache-generation=collector-daemonset
+
+  - it: each collector per node reports its own node's sensor pods
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'sensor_pods:\n\s+collection_interval: 60s\n\s+namespace: miggo-space\n\s+label_selector: app\.kubernetes\.io/instance=miggo,app\.kubernetes\.io/name in \(miggo-collector,miggo-runtime,miggo-scanner,miggo-watch\)\n\s+#.*\n\s+node: "\$\{env:NODE_NAME\}"\n'
+
+  - it: a single collector reports the sensor pods of every node
+    template: templates/miggo-collector/collector-config-cm.yaml
+    set:
+      miggoCollector:
+        instancePerNode: false
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'sensor_pods:\n\s+collection_interval: 60s\n\s+namespace: miggo-space\n\s+label_selector: app\.kubernetes\.io/instance=miggo,app\.kubernetes\.io/name in \(miggo-collector,miggo-runtime,miggo-scanner,miggo-watch\)\n\s+processors:'

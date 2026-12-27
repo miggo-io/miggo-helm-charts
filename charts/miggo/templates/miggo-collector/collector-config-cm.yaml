@@ -17,13 +17,6 @@ data:
         client_secret_file: {{ .Values.miggoCollector.accessKeyMountLocation }}
         token_url: {{ .Values.config.authUrl }}/oauth2/v1/token
         timeout: 1m
-      k8s_leader_elector:
-        auth_type: serviceAccount
-        lease_name: {{ include "miggo.fullname" . }}-collector
-        lease_namespace: {{ include "miggo.namespace" . }}
-        lease_duration: 75s
-        renew_deadline: 50s
-        retry_period: 10s
       # Queues wait on disk, so a backend outage costs no memory. recreate: a corrupt queue must not
       # crash-loop the pod.
       file_storage/queue:
@@ -54,20 +47,16 @@ data:
               # Longer than the 90s after which the Collector's own exporter closes an idle connection.
               idle_timeout: 120s
 
-      k8s_cluster:
-        k8s_leader_elector: k8s_leader_elector
+      # The state of the sensor's own pods. The namespace may hold other products, so pods are selected by label.
+      sensor_pods:
         collection_interval: {{ .Values.config.metrics.interval }}
-        auth_type: serviceAccount          # or kubeConfig for local dev
-        allocatable_types_to_report:
-          - cpu
-          - memory
-        metrics:
-          k8s.pod.status_reason:
-            enabled: true
-          k8s.container.status.reason:
-            enabled: true
-        namespaces:
-          - {{ include "miggo.namespace" . }}
+        namespace: {{ include "miggo.namespace" . }}
+        {{- $name := include "miggo.name" . }}
+        label_selector: app.kubernetes.io/instance={{ .Release.Name }},app.kubernetes.io/name in ({{ $name }}-collector,{{ $name }}-runtime,{{ $name }}-scanner,{{ $name }}-watch)
+        {{- if .Values.miggoCollector.instancePerNode }}
+        # Each Collector reports its own node. A single one reads every node's pods.
+        node: "${env:NODE_NAME}"
+        {{- end }}
 
     processors:
       # Refuses data, which senders retry, before the pod reaches its memory limit. Percentages follow
@@ -122,17 +111,9 @@ data:
           statements:
             - merge_maps(datapoint.attributes, resource.attributes, "insert")
             - set(datapoint.attributes["miggo-name"], "{{ .Values.miggo.clusterName }}")
-            - set(datapoint.attributes["pod.hostname"], datapoint.attributes["k8s.pod.name"])
             - delete_key(datapoint.attributes, "k8s.pod.name")
             - set(datapoint.attributes["node.name"], datapoint.attributes["k8s.node.name"])
             - delete_key(datapoint.attributes, "k8s.node.name")
-            - delete_key(datapoint.attributes, "container.id")
-            - delete_key(datapoint.attributes, "k8s.pod.uid")
-            - delete_key(datapoint.attributes, "otel.scope.name")
-            - delete_key(datapoint.attributes, "otel.scope.version")
-            - delete_key(datapoint.attributes, "pod.hostname")
-            - delete_key(datapoint.attributes, "container.image.name")
-            - delete_key(datapoint.attributes, "container.image.tag")
 
       transform/collector-self-logs:
         log_statements:
@@ -277,7 +258,6 @@ data:
       extensions:
         - health_check
         - oauth2client
-        - k8s_leader_elector
         - file_storage/queue
         {{- if .Values.pprof.port }}
         - k8s_observer
@@ -330,7 +310,7 @@ data:
 
         metrics/k8s:
           receivers:
-            - k8s_cluster
+            - sensor_pods
           processors:
             - memory_limiter/pod
             - transform/k8s_metric
