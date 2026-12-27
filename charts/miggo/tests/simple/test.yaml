@@ -101,6 +101,9 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: 'endpoint: "0\.0\.0\.0:4318"\n\s+keepalive:\n(?:\s+#.*\n)*\s+idle_timeout: 120s\n'
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'endpoint: "127\.0\.0\.1:4320"\n\s+keepalive:\n(?:\s+#.*\n)*\s+idle_timeout: 120s\n'
 
   - it: sensor daemonset
     template: templates/miggo-runtime/daemonset.yaml

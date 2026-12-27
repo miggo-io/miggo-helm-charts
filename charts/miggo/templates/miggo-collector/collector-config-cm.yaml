@@ -50,6 +50,9 @@ data:
         protocols:
           http:
             endpoint: "127.0.0.1:4320"
+            keepalive:
+              # Longer than the 60s between metric pushes, so none lands on a connection being closed.
+              idle_timeout: 120s
 
       k8s_cluster:
         k8s_leader_elector: k8s_leader_elector
