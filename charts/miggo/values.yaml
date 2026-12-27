@@ -597,7 +597,8 @@ miggoCollector:
       drop: [ALL]
     seccompProfile:
       type: RuntimeDefault
-  # -- Number of replicas to run (relevant only if instancePerNode: false)
+  # -- Number of replicas to run (relevant only if instancePerNode: false). Each one reports the state of all the
+  # sensor's pods, so with more than one those metrics arrive once per replica.
   replicas: 1
   # -- Run an instance per node
   instancePerNode: true

@@ -10,6 +10,8 @@ templates:
   - templates/miggo-collector/collector-config-cm.yaml
   - templates/miggo-collector/diagnostic-pprof-config-cm.yaml
   - templates/miggo-scanner/deployment.yaml
+  - templates/miggo-watch/deployment.yaml
+  - templates/miggo-runtime/daemonset.yaml
 
 values:
   - values.yaml
@@ -155,3 +157,33 @@ tests:
       - matchRegex:
           path: data["config-template.yaml"]
           pattern: 'sensor_pods:\n\s+collection_interval: 60s\n\s+namespace: miggo-space\n\s+label_selector: app\.kubernetes\.io/instance=miggo,app\.kubernetes\.io/name in \(miggo-collector,miggo-runtime,miggo-scanner,miggo-watch\)\n\s+processors:'
+
+  - it: the collector's pod selector follows the release and chart name
+    template: templates/miggo-collector/collector-config-cm.yaml
+    release:
+      name: other
+    set:
+      nameOverride: sensor
+    asserts:
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: 'label_selector: app\.kubernetes\.io/instance=other,app\.kubernetes\.io/name in \(sensor-collector,sensor-runtime,sensor-scanner,sensor-watch\)\n'
+
+  - it: the sensor's pods carry the labels the collector selects them by
+    templates:
+      - templates/miggo-collector/deployment.yaml
+      - templates/miggo-scanner/deployment.yaml
+      - templates/miggo-watch/deployment.yaml
+      - templates/miggo-runtime/daemonset.yaml
+    release:
+      name: other
+    set:
+      nameOverride: sensor
+      miggoRuntime.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/instance"]
+          value: other
+      - matchRegex:
+          path: spec.template.metadata.labels["app.kubernetes.io/name"]
+          pattern: ^sensor-(collector|runtime|scanner|watch)$

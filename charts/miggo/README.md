@@ -148,7 +148,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.priorityClassName | string | `""` | Priority class name (defaults to global priorityClassName or system-node-critical) |
 | miggoCollector.probes.failureThreshold | string | `""` | Override global probes.failureThreshold for miggo-collector |
 | miggoCollector.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-collector |
-| miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false) |
+| miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false). Each one reports the state of all the sensor's pods, so with more than one those metrics arrive once per replica. |
 | miggoCollector.resources | object | `{"requests":{"ephemeral-storage":"256Mi"}}` | Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests 10m and 64Mi, limited to 150m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi. The memory limiter and GOMEMLIMIT follow the memory limit. |
 | miggoCollector.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoCollector.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
@@ -482,7 +482,7 @@ helm uninstall miggo --namespace miggo-space
      kubectl -n miggo-space logs -l component=miggo-watch
      kubectl -n miggo-space logs -l component=miggo-scanner
      kubectl -n miggo-space logs -l component=miggo-runtime
-     kubectl -n miggo-space logs -l component=miggo-collector
+     kubectl -n miggo-space logs -l component=collector
      ```
 
 3. **Permission Issues**
