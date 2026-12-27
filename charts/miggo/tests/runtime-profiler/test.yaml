@@ -207,7 +207,7 @@ tests:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].args
           content: --profiles-otlp-endpoint=miggo-collector.miggo-space.svc.cluster.local:4317
 
-  - it: should default the runtime to 700Mi of memory, with GOMEMLIMIT at 80% of it
+  - it: should default the runtime to 256Mi of memory, with GOMEMLIMIT at 80% of it
     template: templates/miggo-runtime/daemonset.yaml
     asserts:
       - equal:
@@ -215,15 +215,15 @@ tests:
           value:
             requests:
               cpu: 100m
-              memory: 700Mi
+              memory: 256Mi
             limits:
               cpu: 500m
-              memory: 700Mi
+              memory: 256Mi
       - contains:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].env
           content:
             name: GOMEMLIMIT
-            value: "560MiB"
+            value: "204MiB"
 
   - it: should enable Off-CPU profiler
     template: templates/miggo-runtime/daemonset.yaml
