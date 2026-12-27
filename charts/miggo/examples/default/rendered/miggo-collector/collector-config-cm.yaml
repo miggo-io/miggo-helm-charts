@@ -392,7 +392,7 @@ data:
           http:
             endpoint: "127.0.0.1:4320"
             keepalive:
-              # Longer than the 60s between metric pushes, so none lands on a connection being closed.
+              # Longer than the 90s after which the Collector's own exporter closes an idle connection.
               idle_timeout: 120s
 
       k8s_cluster:
