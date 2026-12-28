@@ -41,7 +41,7 @@ spec:
         {{- tpl (toYaml .) $ | nindent 8 }}
         {{- end }}
       labels:
-        component: collector
+        component: miggo-collector
         miggo.io/app: {{ include "miggo.fullname" . }}-collector
         {{- include "miggo-collector.labels" . | nindent 8 }}
         {{- if .Values.pprof.port }}

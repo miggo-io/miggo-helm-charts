@@ -482,7 +482,7 @@ helm uninstall miggo --namespace miggo-space
      kubectl -n miggo-space logs -l component=miggo-watch
      kubectl -n miggo-space logs -l component=miggo-scanner
      kubectl -n miggo-space logs -l component=miggo-runtime
-     kubectl -n miggo-space logs -l component=collector
+     kubectl -n miggo-space logs -l component=miggo-collector
      ```
 
 3. **Permission Issues**
