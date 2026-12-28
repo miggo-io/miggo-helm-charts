@@ -400,8 +400,8 @@ miggoRuntime:
   nodeSelector:
     kubernetes.io/os: linux
 
-  # -- Tolerations for the miggo-runtime DaemonSet.  Global tolerations specified in
-  # .Values.tolerations will be merged with this list.
+  # -- Tolerations for the miggo-runtime DaemonSet and, when miggoCollector.instancePerNode is true, for the Collector's:
+  # the Runtime sends only to the Collector on its node. Merged with the global tolerations in .Values.tolerations.
   tolerations: []
 
   # -- Affinity settings for the miggo-runtime DaemonSet. Global affinity specified in
@@ -417,10 +417,10 @@ miggoRuntime:
   resources:
     requests:
       cpu: 100m
-      memory: 700Mi
+      memory: 256Mi
     limits:
       cpu: 500m
-      memory: 700Mi
+      memory: 256Mi
 
   probes:
     # -- Override global probes.timeoutSeconds for miggo-runtime
@@ -515,8 +515,6 @@ miggoRuntime:
       peCacheSize:
       # -- TTL for entries in the PE info LRU cache (MIGGO_DOTNET_PE_CACHE_TTL), e.g. "5m". Leave empty to use the profiler default.
       peCacheTTL:
-      # -- Max entries in the PE strings LRU cache (MIGGO_DOTNET_STRINGS_CACHE_SIZE). Leave empty to use the profiler default.
-      stringsCacheSize:
       # -- TTL for entries in the PE strings LRU cache (MIGGO_DOTNET_STRINGS_CACHE_TTL), e.g. "10m". Leave empty to use the profiler default.
       stringsCacheTTL:
 
@@ -599,7 +597,8 @@ miggoCollector:
       drop: [ALL]
     seccompProfile:
       type: RuntimeDefault
-  # -- Number of replicas to run (relevant only if instancePerNode: false)
+  # -- Number of replicas to run (relevant only if instancePerNode: false). Each one reports the state of all the
+  # sensor's pods, so with more than one those metrics arrive once per replica.
   replicas: 1
   # -- Run an instance per node
   instancePerNode: true

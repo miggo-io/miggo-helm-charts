@@ -99,7 +99,7 @@ spec:
           envFrom:
           env:
           - name: GOMEMLIMIT
-            value: "560MiB"
+            value: "204MiB"
           - name: MIGGO_RUNTIME_ENABLE_CGROUP_FILTER
             value: "true"
           - name: MIGGO_RUNTIME_CLUSTER_NAME
@@ -135,10 +135,10 @@ spec:
           resources:
             limits:
               cpu: 500m
-              memory: 700Mi
+              memory: 256Mi
             requests:
               cpu: 100m
-              memory: 700Mi
+              memory: 256Mi
           volumeMounts:
           - name: debugfs
             mountPath: /sys/kernel/debug

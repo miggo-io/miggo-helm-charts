@@ -41,7 +41,7 @@ spec:
         {{- tpl (toYaml .) $ | nindent 8 }}
         {{- end }}
       labels:
-        component: collector
+        component: miggo-collector
         miggo.io/app: {{ include "miggo.fullname" . }}-collector
         {{- include "miggo-collector.labels" . | nindent 8 }}
         {{- if .Values.pprof.port }}
@@ -257,9 +257,19 @@ spec:
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- with .Values.tolerations }}
+      {{- /* The Runtime sends only to the Collector on its own node, so that one has to run wherever the Runtime does. */}}
+      {{- $runtimeTolerations := list }}
+      {{- if .Values.miggoCollector.instancePerNode }}
+      {{- $runtimeTolerations = .Values.miggoRuntime.tolerations }}
+      {{- end }}
+      {{- if or .Values.tolerations $runtimeTolerations }}
       tolerations:
+        {{- with .Values.tolerations }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with $runtimeTolerations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       {{- $priorityClassName := .Values.miggoCollector.priorityClassName | default .Values.priorityClassName | default "system-node-critical" }}
       {{- if $priorityClassName }}

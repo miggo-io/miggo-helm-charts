@@ -66,6 +66,20 @@ tests:
           path: spec.template.spec.containers[?(@.name == "miggo-runtime")].readinessProbe.failureThreshold
           value: 5
 
+  - it: restarts miggo-runtime and marks it not ready when its health check fails
+    template: templates/miggo-runtime/daemonset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].livenessProbe.httpGet
+          value:
+            path: /health
+            port: 6666
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "miggo-runtime")].readinessProbe.httpGet
+          value:
+            path: /health
+            port: 6666
+
   - it: should apply global probes defaults to miggo-collector
     template: templates/miggo-collector/deployment.yaml
     asserts:

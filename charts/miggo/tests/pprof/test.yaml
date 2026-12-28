@@ -18,6 +18,27 @@ values:
 tests:
   # --- pod labels ---
 
+  - it: names every component the same way in the label the profiles carry
+    set:
+      pprof.port: 6060
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels.component
+          value: miggo-watch
+        template: templates/miggo-watch/deployment.yaml
+      - equal:
+          path: spec.template.metadata.labels.component
+          value: miggo-scanner
+        template: templates/miggo-scanner/deployment.yaml
+      - equal:
+          path: spec.template.metadata.labels.component
+          value: miggo-runtime
+        template: templates/miggo-runtime/daemonset.yaml
+      - equal:
+          path: spec.template.metadata.labels.component
+          value: miggo-collector
+        template: templates/miggo-collector/deployment.yaml
+
   - it: should add pprof-port label to watch pod when pprof.port is set
     template: templates/miggo-watch/deployment.yaml
     set:

@@ -183,6 +183,8 @@ miggoRuntime:
     seLinuxOptions: null
 ```
 
+The Runtime runs in 256Mi from this chart version on. That needs the Runtime image the chart ships, or a later one: with `miggoRuntime.image.tag` or `fullPath` pinned to an older image, set `miggoRuntime.resources.requests.memory` and `limits.memory` back to 700Mi. When you change the Runtime's or the Collector's memory, set both the request and the limit: Kubernetes rejects a pod whose request is above its limit. If a node needs more, the Runtime's pod there turns not ready and restarts, and its log and `kubectl describe pod` say which value to raise. The Runtime's caches and buffers grow with its limit, so on large, busy nodes a higher limit also means less CPU and room for longer bursts.
+
 The Collector runs in 64Mi from this chart version on, with its queues on disk. That needs the Collector image the chart ships, or a later one: with `miggoCollector.image.tag` or `fullPath` pinned to an older image, remove the pin before upgrading, or the Collector does not start.
 
 A single Collector for the whole cluster (`miggoCollector.instancePerNode: false`) gets 512Mi and more CPU instead. In both modes the Collector also requests 256Mi of the node's disk for its queues. Values set in `miggoCollector.resources` override all of these.

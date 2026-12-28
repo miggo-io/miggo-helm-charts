@@ -5,22 +5,8 @@ metadata:
   name: collector-role
   namespace: {{ include "miggo.namespace" . }}
 rules:
-# k8s_leader_elector holds one lease. RBAC can't scope create by name.
-- apiGroups: ["coordination.k8s.io"]
-  resources: ["leases"]
-  verbs: ["create"]
-
-- apiGroups: ["coordination.k8s.io"]
-  resources: ["leases"]
-  resourceNames: [{{ printf "%s-collector" (include "miggo.fullname" .) | quote }}]
-  verbs: ["get", "update"]
-
-# k8s_cluster and k8s_observer informers. The core group leaves out secrets and configmaps.
+# sensor_pods lists the sensor's pods, k8s_observer watches them to fetch their heap profiles.
 - apiGroups: [""]
-  resources: ["pods", "services", "endpoints", "replicationcontrollers", "resourcequotas", "limitranges", "persistentvolumeclaims", "events", "podtemplates", "serviceaccounts"]
-  verbs: ["list", "watch"]
-
-- apiGroups: ["apps", "batch", "autoscaling"]
-  resources: ["*"]
+  resources: ["pods"]
   verbs: ["list", "watch"]
 {{ end }}

@@ -148,7 +148,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.priorityClassName | string | `""` | Priority class name (defaults to global priorityClassName or system-node-critical) |
 | miggoCollector.probes.failureThreshold | string | `""` | Override global probes.failureThreshold for miggo-collector |
 | miggoCollector.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-collector |
-| miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false) |
+| miggoCollector.replicas | int | `1` | Number of replicas to run (relevant only if instancePerNode: false). Each one reports the state of all the sensor's pods, so with more than one those metrics arrive once per replica. |
 | miggoCollector.resources | object | `{"requests":{"ephemeral-storage":"256Mi"}}` | Resource requirements. CPU and memory left unset depend on instancePerNode: a Collector on every node requests 10m and 64Mi, limited to 150m and 64Mi; a single one requests 50m and 200Mi, limited to 500m and 512Mi. The memory limiter and GOMEMLIMIT follow the memory limit. |
 | miggoCollector.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoCollector.securityContext.capabilities.drop[0] | string | `"ALL"` |  |
@@ -198,7 +198,6 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.probes.timeoutSeconds | string | `""` | Override global probes.timeoutSeconds for miggo-runtime |
 | miggoRuntime.profiler.dotnet.peCacheSize | string | `nil` | Max entries in the PE info LRU cache (MIGGO_DOTNET_PE_CACHE_SIZE). Leave empty to use the profiler default. |
 | miggoRuntime.profiler.dotnet.peCacheTTL | string | `nil` | TTL for entries in the PE info LRU cache (MIGGO_DOTNET_PE_CACHE_TTL), e.g. "5m". Leave empty to use the profiler default. |
-| miggoRuntime.profiler.dotnet.stringsCacheSize | string | `nil` | Max entries in the PE strings LRU cache (MIGGO_DOTNET_STRINGS_CACHE_SIZE). Leave empty to use the profiler default. |
 | miggoRuntime.profiler.dotnet.stringsCacheTTL | string | `nil` | TTL for entries in the PE strings LRU cache (MIGGO_DOTNET_STRINGS_CACHE_TTL), e.g. "10m". Leave empty to use the profiler default. |
 | miggoRuntime.profiler.enableNamespaceFiltering | bool | `true` | Enables namespace-based filtering for the profiler. When enabled, the profiler applies allowedNamespaces and deniedNamespaces configuration to selectively collect profiles based on Kubernetes namespace membership. Note: This feature only works on cgroupv2 systems. |
 | miggoRuntime.profiler.enabled | bool | `true` | Has no effect. The profiler runs inside miggo-runtime, so profiling runs whenever miggoRuntime.enabled is true. Kept so existing values files stay valid. |
@@ -219,9 +218,9 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.profiler.securityContext | object | `{}` | Has no effect: the profiler runs inside miggo-runtime, under miggoRuntime.securityContext. |
 | miggoRuntime.profiler.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoRuntime.resources.limits.cpu | string | `"500m"` |  |
-| miggoRuntime.resources.limits.memory | string | `"700Mi"` |  |
+| miggoRuntime.resources.limits.memory | string | `"256Mi"` |  |
 | miggoRuntime.resources.requests.cpu | string | `"100m"` |  |
-| miggoRuntime.resources.requests.memory | string | `"700Mi"` |  |
+| miggoRuntime.resources.requests.memory | string | `"256Mi"` |  |
 | miggoRuntime.securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | miggoRuntime.securityContext.appArmorProfile.type | string | `"Unconfined"` |  |
 | miggoRuntime.securityContext.capabilities.add[0] | string | `"BPF"` |  |
@@ -239,7 +238,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.securityContext.seLinuxOptions.type | string | `"spc_t"` |  |
 | miggoRuntime.securityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
 | miggoRuntime.shield.config | object | `{}` | The `config:` body of the MiggoShield document, passed through verbatim (the chart adds only the kind/version envelope), so keys are the sensor's own snake_case and policy can be copied from its docs unchanged. Empty ships no policy and arms nothing. Requires the `python` and `hotspot` tracers, and `php` for a php section. |
-| miggoRuntime.tolerations | list | `[]` | Tolerations for the miggo-runtime DaemonSet.  Global tolerations specified in .Values.tolerations will be merged with this list. |
+| miggoRuntime.tolerations | list | `[]` | Tolerations for the miggo-runtime DaemonSet and, when miggoCollector.instancePerNode is true, for the Collector's: the Runtime sends only to the Collector on its node. Merged with the global tolerations in .Values.tolerations. |
 | miggoRuntime.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoRuntime.volumeMounts | list | `[]` | Additional volume mounts for all containers |
 | miggoRuntime.volumes | list | `[]` |  |
@@ -435,6 +434,8 @@ miggoRuntime:
     appArmorProfile: null
     seLinuxOptions: null
 ```
+
+The Runtime runs in 256Mi from this chart version on. That needs the Runtime image the chart ships, or a later one: with `miggoRuntime.image.tag` or `fullPath` pinned to an older image, set `miggoRuntime.resources.requests.memory` and `limits.memory` back to 700Mi. When you change the Runtime's or the Collector's memory, set both the request and the limit: Kubernetes rejects a pod whose request is above its limit. If a node needs more, the Runtime's pod there turns not ready and restarts, and its log and `kubectl describe pod` say which value to raise. The Runtime's caches and buffers grow with its limit, so on large, busy nodes a higher limit also means less CPU and room for longer bursts.
 
 The Collector runs in 64Mi from this chart version on, with its queues on disk. That needs the Collector image the chart ships, or a later one: with `miggoCollector.image.tag` or `fullPath` pinned to an older image, remove the pin before upgrading, or the Collector does not start.
 
