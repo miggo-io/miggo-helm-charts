@@ -1,0 +1,20 @@
+# Notes for coding agents
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the test commands and what CI checks. This file has the decisions behind the chart that a change could undo by accident. Add to it when a change brings a new one. This repository is public: no customer names, internal hosts or ticket details.
+
+## Memory
+
+A Collector (64Mi) and a Runtime (256Mi) run on every node of a cluster, so their limits are budgets. Raise a default only with a measurement that shows why.
+
+- **The chart and its images ship together.** These limits need the images the chart ships, or later ones. An older Collector image does not start with this chart's configuration, and an older Runtime needs 700Mi.
+- **Sizes follow `resources.limits.memory`.** The Collector's `memory_limiter` takes percentages of it, and `GOMEMLIMIT` is 50% of it (`collectorGomemlimit`), since the Collector's own binary takes most of the other half. The other components get 80% (`gomemlimit`). Don't add an absolute size: it stays behind when someone changes the limit.
+- **The Collector's queues are on disk, limited in bytes, with one consumer each.** While the backend is down, a queue in memory or a second consumer gets a 64Mi Collector killed.
+- **An exporter's `max_size` stays above the largest record.** A larger record is dropped after its sender got a success.
+- **The Runtime's liveness and readiness probes both use `/health`, on purpose.** With too little memory the Runtime is not killed: it goes quiet and stops reporting. `/health` fails when it falls behind, so the pod turns not ready and restarts, and its log says which value to raise.
+- **Judge a Collector by `container_memory_rss`, not by its working set.** The working set, which `kubectl top` shows, also counts pages of the program file, which the kernel drops when it needs room. A healthy Collector can show 57 of 64Mi.
+
+`tests/collector-footprint`, `tests/collector-per-node` and `tests/runtime-profiler` hold the limits and queues in place. Render the example snapshots with Helm 4, as CI does: Helm 3's output differs.
+
+## Defaults
+
+The Linux packages of the sensor use this chart's keys and defaults. A new key or a changed default is needed there too.
