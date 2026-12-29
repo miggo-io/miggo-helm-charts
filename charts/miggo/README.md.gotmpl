@@ -57,6 +57,23 @@ Detections see web app processes and every process they start. To see all proces
 
 This capability is in **beta**. The value is stable, but its behaviour and resource profile may change between chart versions.
 
+## Tracing with OBI (Beta)
+
+Set `miggoObi.enabled: true` to also trace the HTTP, gRPC and database calls of your applications, with no change to them. It is off by default, and while it is off the other components are the same as without it.
+
+```yaml
+miggoObi:
+  enabled: true
+  captureHeaders: true
+  captureBodies: false
+  maxPayloadBytes: 8192
+  sampleRatio: 0.25
+  instrument:
+    - k8s_namespace: shop
+```
+
+Header values that usually hold credentials are redacted (`miggoObi.redactHeaders`). Bodies are not, so leave `captureBodies` off where they may hold personal data. The OBI container is privileged.
+
 ## Getting Started
 
 ### Add Helm Repository

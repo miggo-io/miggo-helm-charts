@@ -107,6 +107,9 @@ spec:
             {{- with (include "workloadContract.flags" .) }}
             {{- . | nindent 12 }}
             {{- end }}
+            {{- if include "miggoObi.profileCorrelation" . }}
+            - --profiler-obi-process-ctx=true
+            {{- end }}
             {{- range $key, $value := .Values.miggoRuntime.extraArgs }}
             {{- if kindIs "invalid" $value }}
             - --{{ $key }}
@@ -212,6 +215,10 @@ spec:
             mountPath: /etc/miggo
             readOnly: true
           {{- end }}
+          {{- if include "miggoObi.profileCorrelation" . }}
+          - name: bpffs
+            mountPath: /sys/fs/bpf
+          {{- end }}
           {{- with .Values.volumeMounts }}
           {{- toYaml . | nindent 10 }}
           {{- end }}
@@ -234,6 +241,12 @@ spec:
       - name: miggo-shield
         configMap:
           name: profiler-miggo-shield
+      {{- end }}
+      {{- if include "miggoObi.profileCorrelation" . }}
+      - name: bpffs
+        hostPath:
+          path: /sys/fs/bpf
+          type: Directory
       {{- end }}
       {{- with .Values.volumes }}
       {{- toYaml . | nindent 6 }}

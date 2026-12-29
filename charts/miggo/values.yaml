@@ -582,6 +582,76 @@ miggoRuntime:
         memory: "100Mi"
         cpu: "100m"
 
+miggoObi:
+  # -- Trace HTTP, gRPC and database calls with OpenTelemetry eBPF Instrumentation (OBI), without changing the
+  # applications. Runs one more pod on each of the Runtime's nodes. While it is off, none of the settings below apply.
+  enabled: false
+
+  # -- Record every request and response header on the spans.
+  captureHeaders: false
+  # -- Header name patterns whose values are replaced with `***` when captureHeaders is on.
+  redactHeaders:
+    - authorization
+    - proxy-authorization
+    - cookie
+    - set-cookie
+    - "*api-key*"
+    - "*token*"
+    - "*secret*"
+  # -- Record JSON request and response bodies on the spans. Nothing in a body is redacted, passwords and personal
+  # data included; add rules through `config` for that.
+  captureBodies: false
+  # -- Bytes read of each request and of each response when capturing headers or bodies; the rest is lost. At most 262144.
+  maxPayloadBytes: 8192
+  # -- Record the text of SQL queries on the spans.
+  captureSql: true
+  # -- Add a traceparent header to outgoing requests, so one request through several services is one trace.
+  # Puts the pod on the host's network.
+  contextPropagation: true
+  # -- Give the Runtime the current span of each thread, so its profiles link to traces. Needs miggoRuntime.enabled.
+  profileCorrelation: true
+  # -- Share of traces to keep, from 0 to 1.
+  sampleRatio: 1
+
+  # -- What to trace, as OBI `discovery.instrument` entries. Empty traces config.allowedNamespaces, or every namespace.
+  # config.deniedNamespaces and the sensor's own namespace are never traced.
+  instrument: []
+  #  - k8s_namespace: shop
+  #    k8s_deployment_name: "api-*"
+
+  # -- Port for OBI's own pprof profiles; 0 turns it off. With contextPropagation on, it opens on the node's address
+  # without a sign-in, so use it only while debugging.
+  pprofPort: 0
+
+  # -- Any other OBI v1 setting, merged over what the chart renders.
+  config: {}
+  #  otel_traces_export:
+  #    queue_size: 8192
+
+  image:
+    # -- Image repository. Public image; NOT prefixed with the global image.registry.
+    repository: ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument
+    # -- Image tag
+    tag: v1.0.1
+    # -- Optional full image path override. If set, takes precedence over repository/tag.
+    fullPath:
+    # -- Image pull policy. Specifies when Kubernetes should pull the container image
+    pullPolicy:
+
+  # -- Priority class name (defaults to global priorityClassName or system-node-critical)
+  priorityClassName: ""
+  # -- Additional environment variables
+  extraEnvs: []
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 1Gi
+  securityContext:
+    privileged: true
+
 miggoCollector:
   # -- Enable Collector component
   enabled: true

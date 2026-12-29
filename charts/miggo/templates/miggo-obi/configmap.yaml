@@ -1,0 +1,12 @@
+{{- if .Values.miggoObi.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "miggoObi.name" . }}
+  namespace: {{ include "miggo.namespace" . }}
+  labels:
+    {{- include "miggo.labels" . | nindent 4 }}
+data:
+  obi.yaml: |
+    {{- include "miggoObi.config" . | nindent 4 }}
+{{- end }}

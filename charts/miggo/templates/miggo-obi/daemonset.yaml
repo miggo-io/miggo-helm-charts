@@ -1,0 +1,112 @@
+{{- if .Values.miggoObi.enabled }}
+{{- if not .Values.miggoCollector.enabled }}
+{{- fail "miggoObi.enabled needs miggoCollector.enabled: OBI can't sign in to Miggo by itself" }}
+{{- end }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "miggoObi.name" . }}
+  namespace: {{ include "miggo.namespace" . }}
+  labels:
+    {{- include "miggo.labels" . | nindent 4 }}
+    {{- with .Values.labels }}
+    {{- tpl (toYaml .) $ | nindent 4 }}
+    {{- end }}
+  {{- with .Values.annotations }}
+  annotations:
+    {{- tpl (toYaml .) $ | nindent 4 }}
+  {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "miggoObi.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include "miggoObi.config" . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- tpl (toYaml .) $ | nindent 8 }}
+        {{- end }}
+      labels:
+        component: miggo-obi
+        {{- include "miggoObi.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- tpl (toYaml .) $ | nindent 8 }}
+        {{- end }}
+    spec:
+      imagePullSecrets:
+        {{- with .Values.imagePullSecrets }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "miggoImagePullSecrets" . | nindent 8 }}
+      serviceAccountName: {{ include "miggoObi.serviceAccountName" . }}
+      hostPID: true
+      {{- if .Values.miggoObi.contextPropagation }}
+      # Adding the traceparent header to outgoing requests needs the host's network.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      priorityClassName: {{ .Values.miggoObi.priorityClassName | default .Values.priorityClassName | default "system-node-critical" }}
+      containers:
+        - name: miggo-obi
+          {{- with .Values.miggoObi.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ .Values.miggoObi.image.fullPath | default (printf "%s:%s" .Values.miggoObi.image.repository .Values.miggoObi.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.miggoObi.image.pullPolicy | default .Values.image.pullPolicy }}
+          env:
+            - name: OTEL_EBPF_CONFIG_PATH
+              value: /etc/obi/obi.yaml
+            # How the backend tells the sensor's traces from the customer's own.
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: io.miggo.data_source=sensor
+            {{- with .Values.extraEnvs }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- with .Values.miggoObi.extraEnvs }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.miggoObi.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/obi
+              readOnly: true
+            - name: cgroup
+              mountPath: /sys/fs/cgroup
+              readOnly: true
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+            {{- if include "miggoObi.profileCorrelation" . }}
+            - name: bpffs
+              mountPath: /sys/fs/bpf
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "miggoObi.name" . }}
+        - name: cgroup
+          hostPath:
+            path: /sys/fs/cgroup
+        - name: tracefs
+          hostPath:
+            path: /sys/kernel/tracing
+        {{- if include "miggoObi.profileCorrelation" . }}
+        - name: bpffs
+          hostPath:
+            path: /sys/fs/bpf
+            type: Directory
+        {{- end }}
+      # The same nodes as the Runtime, where the Collector runs too.
+      nodeSelector:
+        {{- merge (dict) .Values.miggoRuntime.nodeSelector .Values.nodeSelector | toYaml | nindent 8 }}
+      {{- with merge (dict) .Values.miggoRuntime.affinity .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with concat .Values.tolerations .Values.miggoRuntime.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

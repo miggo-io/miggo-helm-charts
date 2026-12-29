@@ -57,6 +57,23 @@ Detections see web app processes and every process they start. To see all proces
 
 This capability is in **beta**. The value is stable, but its behaviour and resource profile may change between chart versions.
 
+## Tracing with OBI (Beta)
+
+Set `miggoObi.enabled: true` to also trace the HTTP, gRPC and database calls of your applications, with no change to them. It is off by default, and while it is off the other components are the same as without it.
+
+```yaml
+miggoObi:
+  enabled: true
+  captureHeaders: true
+  captureBodies: false
+  maxPayloadBytes: 8192
+  sampleRatio: 0.25
+  instrument:
+    - k8s_namespace: shop
+```
+
+Header values that usually hold credentials are redacted (`miggoObi.redactHeaders`). Bodies are not, so leave `captureBodies` off where they may hold personal data. The OBI container is privileged.
+
 ## Getting Started
 
 ### Add Helm Repository
@@ -164,6 +181,29 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 50% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoCollector.volumeMounts | list | `[]` | Additional volume mounts |
 | miggoCollector.volumes | list | `[]` | Additional volumes |
+| miggoObi.captureBodies | bool | `false` | Record JSON request and response bodies on the spans. Nothing in a body is redacted, passwords and personal data included; add rules through `config` for that. |
+| miggoObi.captureHeaders | bool | `false` | Record every request and response header on the spans. |
+| miggoObi.captureSql | bool | `true` | Record the text of SQL queries on the spans. |
+| miggoObi.config | object | `{}` | Any other OBI v1 setting, merged over what the chart renders. |
+| miggoObi.contextPropagation | bool | `true` | Add a traceparent header to outgoing requests, so one request through several services is one trace. Puts the pod on the host's network. |
+| miggoObi.enabled | bool | `false` | Trace HTTP, gRPC and database calls with OpenTelemetry eBPF Instrumentation (OBI), without changing the applications. Runs one more pod on each of the Runtime's nodes. While it is off, none of the settings below apply. |
+| miggoObi.extraEnvs | list | `[]` | Additional environment variables |
+| miggoObi.image.fullPath | string | `nil` | Optional full image path override. If set, takes precedence over repository/tag. |
+| miggoObi.image.pullPolicy | string | `nil` | Image pull policy. Specifies when Kubernetes should pull the container image |
+| miggoObi.image.repository | string | `"ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument"` | Image repository. Public image; NOT prefixed with the global image.registry. |
+| miggoObi.image.tag | string | `"v1.0.1"` | Image tag |
+| miggoObi.instrument | list | `[]` | What to trace, as OBI `discovery.instrument` entries. Empty traces config.allowedNamespaces, or every namespace. config.deniedNamespaces and the sensor's own namespace are never traced. |
+| miggoObi.maxPayloadBytes | int | `8192` | Bytes read of each request and of each response when capturing headers or bodies; the rest is lost. At most 262144. |
+| miggoObi.pprofPort | int | `0` | Port for OBI's own pprof profiles; 0 turns it off. With contextPropagation on, it opens on the node's address without a sign-in, so use it only while debugging. |
+| miggoObi.priorityClassName | string | `""` | Priority class name (defaults to global priorityClassName or system-node-critical) |
+| miggoObi.profileCorrelation | bool | `true` | Give the Runtime the current span of each thread, so its profiles link to traces. Needs miggoRuntime.enabled. |
+| miggoObi.redactHeaders | list | `["authorization","proxy-authorization","cookie","set-cookie","*api-key*","*token*","*secret*"]` | Header name patterns whose values are replaced with `***` when captureHeaders is on. |
+| miggoObi.resources.limits.cpu | string | `"500m"` |  |
+| miggoObi.resources.limits.memory | string | `"1Gi"` |  |
+| miggoObi.resources.requests.cpu | string | `"50m"` |  |
+| miggoObi.resources.requests.memory | string | `"256Mi"` |  |
+| miggoObi.sampleRatio | int | `1` | Share of traces to keep, from 0 to 1. |
+| miggoObi.securityContext.privileged | bool | `true` |  |
 | miggoRuntime.affinity | object | `{}` | Affinity settings for the miggo-runtime DaemonSet. Global affinity specified in .Values.affinity will be merged with this configuration. |
 | miggoRuntime.cgroupRegistryCleanInterval | string | `"1h"` | Interval between sweeps to remove cgroups whose paths no longer exist on the filesystem |
 | miggoRuntime.cgroupRegistrySyncInterval | string | `"1m"` | Interval between full cgroup state syncs from the Runtime to the Profiler |

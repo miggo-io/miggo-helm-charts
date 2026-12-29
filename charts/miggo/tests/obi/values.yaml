@@ -1,0 +1,7 @@
+miggo:
+  clusterName: obi-test
+config:
+  accessKeySecret: key
+  deniedNamespaces: [monitoring]
+miggoRuntime:
+  enabled: true

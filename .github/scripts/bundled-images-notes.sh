@@ -13,7 +13,8 @@ chart_dir="${1:-charts/miggo}"
 rendered=$(helm template "$chart_dir" \
   --set miggoRuntime.enabled=true \
   --set miggoRuntime.profiler.enabled=true \
-  --set miggoRuntime.fluentbit.enabled=true)
+  --set miggoRuntime.fluentbit.enabled=true \
+  --set miggoObi.enabled=true)
 
 images=$(echo "$rendered" | grep -oE 'image: "?[^"]+"?' | sed -E 's/^image: //; s/"//g' | sort -u)
 

@@ -15,6 +15,12 @@ By default a Collector (64Mi) runs on every node of a cluster, and so does the R
 
 In `charts/miggo/tests`, `collector-footprint`, `collector-per-node`, `exporter-size-limits` and `runtime-profiler` hold the limits and queues in place. Render the example snapshots with Helm 4, as CI does: Helm 3's output differs.
 
+## OBI
+
+- **`miggoObi.enabled` is the only switch.** While it is off, the Runtime and the Collector render as if OBI did not exist; `charts/miggo/tests/obi` holds that in place. Don't let another `miggoObi` value change them on its own.
+- **OBI runs on the Runtime's nodes, with its node selector and tolerations.** It sends only to the Collector on its node, so a node without one would lose its spans.
+- **Capturing headers or bodies is off by default, and headers are redacted.** Bodies are not.
+
 ## Defaults
 
 The Linux packages of the sensor use this chart's keys and defaults. A new key or a changed default is needed there too.

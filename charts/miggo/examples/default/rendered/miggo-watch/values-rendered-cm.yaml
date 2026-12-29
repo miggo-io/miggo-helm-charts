@@ -103,6 +103,40 @@ data:
       useGOMEMLIMIT: true
       volumeMounts: []
       volumes: []
+    miggoObi:
+      captureBodies: false
+      captureHeaders: false
+      captureSql: true
+      config: {}
+      contextPropagation: true
+      enabled: false
+      extraEnvs: []
+      image:
+        repository: ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument
+        tag: v1.0.1
+      instrument: []
+      maxPayloadBytes: 8192
+      pprofPort: 0
+      priorityClassName: ""
+      profileCorrelation: true
+      redactHeaders:
+      - authorization
+      - proxy-authorization
+      - cookie
+      - set-cookie
+      - '*api-key*'
+      - '*token*'
+      - '*secret*'
+      resources:
+        limits:
+          cpu: 500m
+          memory: 1Gi
+        requests:
+          cpu: 50m
+          memory: 256Mi
+      sampleRatio: 1
+      securityContext:
+        privileged: true
     miggoRuntime:
       affinity: {}
       cgroupRegistryCleanInterval: 1h
