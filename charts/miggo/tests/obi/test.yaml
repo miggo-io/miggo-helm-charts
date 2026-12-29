@@ -81,6 +81,9 @@ tests:
           pattern: enrichment
       - matchRegex:
           path: data["obi.yaml"]
+          pattern: "batch_max_size: 1024"
+      - matchRegex:
+          path: data["obi.yaml"]
           pattern: "exclude_instrument:\\n +- k8s_namespace: miggo-space\\n +- k8s_namespace: monitoring"
 
   - it: renders the tunables, with config merged last
@@ -101,6 +104,7 @@ tests:
       - matchRegex: {path: 'data["obi.yaml"]', pattern: "action: obfuscate"}
       - matchRegex: {path: 'data["obi.yaml"]', pattern: "http: 262144"}
       - matchRegex: {path: 'data["obi.yaml"]', pattern: 'arg: "0.25"'}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "batch_max_size: 7"}
       - matchRegex: {path: 'data["obi.yaml"]', pattern: "queue_size: 99"}
       - matchRegex: {path: 'data["obi.yaml"]', pattern: "k8s_namespace: shop"}
       - matchRegex: {path: 'data["obi.yaml"]', pattern: "profile_port: 6060"}

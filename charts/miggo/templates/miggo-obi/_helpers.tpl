@@ -50,6 +50,8 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if $obi.captureSql -}}
 {{- $attributes = prepend $attributes "db.query.text" -}}
 {{- end -}}
+{{- /* The Collector refuses a message over 4 MiB and OBI drops it, so a full batch has to fit: both bodies plus 4 KiB a span. */ -}}
+{{- $spanBytes := add 4096 (ternary (mul 2 (int $obi.maxPayloadBytes)) 0 $capture) -}}
 {{- $config := dict
   "ebpf" $ebpf
   "discovery" (dict "instrument" $instrument "exclude_instrument" $exclude)
@@ -57,6 +59,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     "kubernetes" (dict "enable" true "cluster_name" .Values.miggo.clusterName)
     "select" (dict "traces" (dict "include" $attributes)))
   "otel_traces_export" (dict
+    "batch_max_size" (max 1 (div 4194304 $spanBytes))
     "endpoint" (printf "http://%s" (include "otlpProfilesEndpoint" .))
     "sampler" (dict "name" "parentbased_traceidratio" "arg" (toString $obi.sampleRatio)))
 -}}
