@@ -1,0 +1,196 @@
+suite: Deep tracing
+
+release:
+  name: miggo
+  namespace: miggo-space
+
+templates:
+  - templates/miggo-deep-tracing/daemonset.yaml
+  - templates/miggo-deep-tracing/configmap.yaml
+  - templates/miggo-deep-tracing/rbac.yaml
+  - templates/miggo-runtime/daemonset.yaml
+  - templates/miggo-collector/collector-config-cm.yaml
+
+values:
+  - values.yaml
+
+tests:
+  - it: adds nothing by default
+    templates:
+      - templates/miggo-deep-tracing/daemonset.yaml
+      - templates/miggo-deep-tracing/configmap.yaml
+      - templates/miggo-deep-tracing/rbac.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: leaves the Runtime alone by default, even with every other setting on
+    template: templates/miggo-runtime/daemonset.yaml
+    set:
+      miggoDeepTracing: {captureHeaders: true, captureBodies: true, profileCorrelation: true}
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --profiler-obi-process-ctx=true
+      - notContains:
+          path: spec.template.spec.volumes
+          content: {name: bpffs}
+          any: true
+
+  - it: leaves the Collector alone by default
+    template: templates/miggo-collector/collector-config-cm.yaml
+    asserts:
+      - notMatchRegex:
+          path: data["config-template.yaml"]
+          pattern: miggo-deep-tracing
+
+  - it: connects the Runtime and the Collector when on
+    set:
+      miggoDeepTracing.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --profiler-obi-process-ctx=true
+        template: templates/miggo-runtime/daemonset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: bpffs}
+          any: true
+        template: templates/miggo-runtime/daemonset.yaml
+      - matchRegex:
+          path: data["config-template.yaml"]
+          pattern: "traces:\\n +receivers:\\n +- otlp\\n +processors:\\n +- memory_limiter/pod\\n +- transform/miggo-deep-tracing"
+        template: templates/miggo-collector/collector-config-cm.yaml
+
+  - it: keeps the Runtime unchanged when correlation is off
+    template: templates/miggo-runtime/daemonset.yaml
+    set:
+      miggoDeepTracing: {enabled: true, profileCorrelation: false}
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --profiler-obi-process-ctx=true
+
+  - it: captures no headers, bodies or SQL text until asked
+    template: templates/miggo-deep-tracing/configmap.yaml
+    set:
+      miggoDeepTracing.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["obi.yaml"]
+          pattern: enrichment
+      - notMatchRegex:
+          path: data["obi.yaml"]
+          pattern: db.query.text
+      - matchRegex:
+          path: data["obi.yaml"]
+          pattern: "batch_max_size: 1024"
+      - matchRegex:
+          path: data["obi.yaml"]
+          pattern: "exclude_instrument:\\n +- k8s_namespace: miggo-space\\n +- k8s_namespace: monitoring"
+
+  - it: renders the tunables, with config merged last
+    template: templates/miggo-deep-tracing/configmap.yaml
+    set:
+      miggoDeepTracing:
+        enabled: true
+        captureHeaders: true
+        captureBodies: true
+        maxPayloadBytes: 262144
+        captureSql: true
+        sampleRatio: 0.25
+        pprofPort: 6060
+        instrument: [{k8s_namespace: shop}]
+        config: {otel_traces_export: {queue_size: 99}}
+    asserts:
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "body: include\n +headers: include"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "action: obfuscate"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "http: 262144"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: 'arg: "0.25"'}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "batch_max_size: 7"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "queue_size: 99"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "k8s_namespace: shop"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "profile_port: 6060"}
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "db.query.text"}
+
+  - it: refuses to run without the Collector
+    template: templates/miggo-deep-tracing/daemonset.yaml
+    set:
+      miggoDeepTracing.enabled: true
+      miggoCollector.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: needs miggoCollector.enabled
+
+  - it: refuses a payload size that OBI would not start with
+    template: templates/miggo-deep-tracing/daemonset.yaml
+    set:
+      miggoDeepTracing: {enabled: true, captureBodies: true, maxPayloadBytes: 262145}
+    asserts:
+      - failedTemplate:
+          errorPattern: at most 262144
+
+  - it: traces system namespaces only when the chart includes them
+    template: templates/miggo-deep-tracing/configmap.yaml
+    set:
+      miggoDeepTracing.enabled: true
+      config.includeSystemNamespaces: true
+    asserts:
+      - matchRegex: {path: 'data["obi.yaml"]', pattern: "default_exclude_instrument:\n +- exe_path: "}
+
+  - it: keeps OBI's own exclusions by default
+    template: templates/miggo-deep-tracing/configmap.yaml
+    set:
+      miggoDeepTracing.enabled: true
+    asserts:
+      - notMatchRegex: {path: 'data["obi.yaml"]', pattern: default_exclude_instrument}
+
+  - it: applies the settings shared by all pods
+    set:
+      miggoDeepTracing.enabled: true
+      serviceAccount.automount: false
+      extraEnvsFrom: [{secretRef: {name: shared-env}}]
+      volumes: [{name: shared, emptyDir: {}}]
+      volumeMounts: [{name: shared, mountPath: /shared}]
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].envFrom
+          content: {secretRef: {name: shared-env}}
+        template: templates/miggo-deep-tracing/daemonset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content: {name: shared, emptyDir: {}}
+        template: templates/miggo-deep-tracing/daemonset.yaml
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: {name: shared, mountPath: /shared}
+        template: templates/miggo-deep-tracing/daemonset.yaml
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+        template: templates/miggo-deep-tracing/rbac.yaml
+        documentIndex: 0
+
+  - it: upgrades an installation whose saved values predate it
+    set:
+      miggoDeepTracing: null
+    asserts:
+      - hasDocuments: {count: 0}
+        template: templates/miggo-deep-tracing/daemonset.yaml
+      - hasDocuments: {count: 0}
+        template: templates/miggo-deep-tracing/rbac.yaml
+      - hasDocuments: {count: 1}
+        template: templates/miggo-runtime/daemonset.yaml
+
+  - it: can only list and watch what names a workload
+    template: templates/miggo-deep-tracing/rbac.yaml
+    documentIndex: 1
+    set:
+      miggoDeepTracing.enabled: true
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: [""]
+              resources: ["pods", "services", "nodes"]
+              verbs: ["list", "watch"]

@@ -57,6 +57,25 @@ Detections see web app processes and every process they start. To see all proces
 
 This capability is in **beta**. The value is stable, but its behaviour and resource profile may change between chart versions.
 
+## Deep tracing (Beta)
+
+Deep tracing follows the HTTP, gRPC and database calls your applications make, without you having to change them. It uses OpenTelemetry eBPF Instrumentation (OBI). It is off by default, and nothing else in the chart changes until you turn it on:
+
+```yaml
+miggoDeepTracing:
+  enabled: true
+  captureHeaders: true
+  captureBodies: false
+  maxPayloadBytes: 8192
+  sampleRatio: 0.25
+  instrument:
+    - k8s_namespace: shop
+```
+
+Headers that usually hold credentials are hidden; you can change the list in `redactHeaders`. Bodies and SQL text are sent as they are, so leave `captureBodies` and `captureSql` off if yours may contain secrets or personal data.
+
+When you turn it on, every node the Runtime runs on gets one more pod. The pod is privileged and has its own service account, which can only list and watch pods, services and nodes. The Runtime also mounts `/sys/fs/bpf` from the node, unless you turn `profileCorrelation` off. No other component gets new permissions.
+
 ## Getting Started
 
 ### Add Helm Repository

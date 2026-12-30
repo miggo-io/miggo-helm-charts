@@ -1,0 +1,12 @@
+{{- if (.Values.miggoDeepTracing).enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "miggoDeepTracing.name" . }}
+  namespace: {{ include "miggo.namespace" . }}
+  labels:
+    {{- include "miggo.labels" . | nindent 4 }}
+data:
+  obi.yaml: |
+    {{- include "miggoDeepTracing.config" . | nindent 4 }}
+{{- end }}

@@ -1,5 +1,5 @@
 {{- /* GKE admits system-*-critical pods outside kube-system only under a quota scoped to those classes. */}}
-{{- if and (eq .Values.config.platform "gke") (or .Values.miggoRuntime.enabled .Values.miggoCollector.enabled) }}
+{{- if and (eq .Values.config.platform "gke") (or .Values.miggoRuntime.enabled .Values.miggoCollector.enabled (.Values.miggoDeepTracing).enabled) }}
 apiVersion: v1
 kind: ResourceQuota
 metadata:

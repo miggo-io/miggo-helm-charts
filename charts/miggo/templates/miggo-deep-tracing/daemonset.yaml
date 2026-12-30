@@ -1,0 +1,125 @@
+{{- if (.Values.miggoDeepTracing).enabled }}
+{{- if not .Values.miggoCollector.enabled }}
+{{- fail "miggoDeepTracing.enabled needs miggoCollector.enabled: OBI can't sign in to Miggo by itself" }}
+{{- end }}
+{{- if gt (int .Values.miggoDeepTracing.maxPayloadBytes) 262144 }}
+{{- fail "miggoDeepTracing.maxPayloadBytes can be at most 262144" }}
+{{- end }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "miggoDeepTracing.name" . }}
+  namespace: {{ include "miggo.namespace" . }}
+  labels:
+    {{- include "miggo.labels" . | nindent 4 }}
+    {{- with .Values.labels }}
+    {{- tpl (toYaml .) $ | nindent 4 }}
+    {{- end }}
+  {{- with .Values.annotations }}
+  annotations:
+    {{- tpl (toYaml .) $ | nindent 4 }}
+  {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "miggoDeepTracing.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include "miggoDeepTracing.config" . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- tpl (toYaml .) $ | nindent 8 }}
+        {{- end }}
+      labels:
+        component: miggo-deep-tracing
+        {{- include "miggoDeepTracing.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- tpl (toYaml .) $ | nindent 8 }}
+        {{- end }}
+    spec:
+      imagePullSecrets:
+        {{- with .Values.imagePullSecrets }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- include "miggoImagePullSecrets" . | nindent 8 }}
+      serviceAccountName: {{ include "miggoDeepTracing.serviceAccountName" . }}
+      hostPID: true
+      {{- if .Values.miggoDeepTracing.contextPropagation }}
+      # Adding the traceparent header to outgoing requests needs the host's network.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      {{- end }}
+      priorityClassName: {{ .Values.miggoDeepTracing.priorityClassName | default .Values.priorityClassName | default "system-node-critical" }}
+      containers:
+        - name: miggo-deep-tracing
+          {{- with .Values.miggoDeepTracing.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: {{ .Values.miggoDeepTracing.image.fullPath | default (printf "%s:%s" .Values.miggoDeepTracing.image.repository .Values.miggoDeepTracing.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.miggoDeepTracing.image.pullPolicy | default .Values.image.pullPolicy }}
+          {{- with .Values.extraEnvsFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: OTEL_EBPF_CONFIG_PATH
+              value: /etc/obi/obi.yaml
+            # How the backend tells the sensor's traces from the customer's own.
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: io.miggo.data_source=sensor
+            {{- with .Values.extraEnvs }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- with .Values.miggoDeepTracing.extraEnvs }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.miggoDeepTracing.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/obi
+              readOnly: true
+            - name: cgroup
+              mountPath: /sys/fs/cgroup
+              readOnly: true
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+            {{- if include "miggoDeepTracing.profileCorrelation" . }}
+            - name: bpffs
+              mountPath: /sys/fs/bpf
+            {{- end }}
+            {{- with .Values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "miggoDeepTracing.name" . }}
+        - name: cgroup
+          hostPath:
+            path: /sys/fs/cgroup
+        - name: tracefs
+          hostPath:
+            path: /sys/kernel/tracing
+        {{- if include "miggoDeepTracing.profileCorrelation" . }}
+        - name: bpffs
+          hostPath:
+            path: /sys/fs/bpf
+            type: Directory
+        {{- end }}
+        {{- with .Values.volumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      # The same nodes as the Runtime, where the Collector runs too.
+      nodeSelector:
+        {{- merge (dict) .Values.miggoRuntime.nodeSelector .Values.nodeSelector | toYaml | nindent 8 }}
+      {{- with merge (dict) .Values.miggoRuntime.affinity .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with concat .Values.tolerations .Values.miggoRuntime.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

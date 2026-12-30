@@ -1,0 +1,7 @@
+miggo:
+  clusterName: deep-tracing-test
+config:
+  accessKeySecret: key
+  deniedNamespaces: [monitoring]
+miggoRuntime:
+  enabled: true

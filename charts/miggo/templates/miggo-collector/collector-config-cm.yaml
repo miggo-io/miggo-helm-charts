@@ -127,6 +127,21 @@ data:
               - set(attributes["type"], "applog")
               - set(attributes["miggo-name"], "{{ .Values.miggo.clusterName }}")
 
+      {{- if (.Values.miggoDeepTracing).enabled }}
+
+      # OBI's spans, in the attribute names the backend reads.
+      transform/miggo-deep-tracing:
+        error_mode: ignore
+        trace_statements:
+          - context: span
+            conditions:
+              - resource.attributes["telemetry.distro.name"] == "opentelemetry-ebpf-instrumentation"
+            statements:
+              - set(attributes["db.system"], attributes["db.system.name"]) where attributes["db.system.name"] != nil
+              - set(attributes["db.statement"], attributes["db.query.text"]) where attributes["db.query.text"] != nil
+              - set(attributes["telemetry.sdk.language"], resource.attributes["telemetry.sdk.language"]) where resource.attributes["telemetry.sdk.language"] != nil
+      {{- end }}
+
       {{- with .Values.miggoCollector.extraProcessors }}
       {{- toYaml . | nindent 6 }}
       {{- end }}
@@ -328,6 +343,9 @@ data:
             - otlp
           processors:
             - memory_limiter/pod
+            {{- if (.Values.miggoDeepTracing).enabled }}
+            - transform/miggo-deep-tracing
+            {{- end }}
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}
             {{- end }}
