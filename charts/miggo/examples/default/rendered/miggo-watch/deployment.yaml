@@ -21,7 +21,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/values: cfe2069d78bc5d62b9022aa283803dcdb922c50fd8d3bde6e268f426fd4477ff
+        checksum/values: 4fbef7e7b3a7026b88cbdbaeac873e8d76c61a3f63fadf30be2a820a76259330
       labels:
         component: miggo-watch
         helm.sh/chart: miggo-0.0.251

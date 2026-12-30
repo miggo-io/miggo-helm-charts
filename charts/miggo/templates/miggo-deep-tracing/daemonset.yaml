@@ -1,11 +1,14 @@
-{{- if .Values.miggoObi.enabled }}
+{{- if (.Values.miggoDeepTracing).enabled }}
 {{- if not .Values.miggoCollector.enabled }}
-{{- fail "miggoObi.enabled needs miggoCollector.enabled: OBI can't sign in to Miggo by itself" }}
+{{- fail "miggoDeepTracing.enabled needs miggoCollector.enabled: OBI can't sign in to Miggo by itself" }}
+{{- end }}
+{{- if gt (int .Values.miggoDeepTracing.maxPayloadBytes) 262144 }}
+{{- fail "miggoDeepTracing.maxPayloadBytes can be at most 262144" }}
 {{- end }}
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: {{ include "miggoObi.name" . }}
+  name: {{ include "miggoDeepTracing.name" . }}
   namespace: {{ include "miggo.namespace" . }}
   labels:
     {{- include "miggo.labels" . | nindent 4 }}
@@ -19,17 +22,17 @@ metadata:
 spec:
   selector:
     matchLabels:
-      {{- include "miggoObi.selectorLabels" . | nindent 6 }}
+      {{- include "miggoDeepTracing.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       annotations:
-        checksum/config: {{ include "miggoObi.config" . | sha256sum }}
+        checksum/config: {{ include "miggoDeepTracing.config" . | sha256sum }}
         {{- with .Values.podAnnotations }}
         {{- tpl (toYaml .) $ | nindent 8 }}
         {{- end }}
       labels:
-        component: miggo-obi
-        {{- include "miggoObi.selectorLabels" . | nindent 8 }}
+        component: miggo-deep-tracing
+        {{- include "miggoDeepTracing.selectorLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- tpl (toYaml .) $ | nindent 8 }}
         {{- end }}
@@ -39,22 +42,26 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- include "miggoImagePullSecrets" . | nindent 8 }}
-      serviceAccountName: {{ include "miggoObi.serviceAccountName" . }}
+      serviceAccountName: {{ include "miggoDeepTracing.serviceAccountName" . }}
       hostPID: true
-      {{- if .Values.miggoObi.contextPropagation }}
+      {{- if .Values.miggoDeepTracing.contextPropagation }}
       # Adding the traceparent header to outgoing requests needs the host's network.
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       {{- end }}
-      priorityClassName: {{ .Values.miggoObi.priorityClassName | default .Values.priorityClassName | default "system-node-critical" }}
+      priorityClassName: {{ .Values.miggoDeepTracing.priorityClassName | default .Values.priorityClassName | default "system-node-critical" }}
       containers:
-        - name: miggo-obi
-          {{- with .Values.miggoObi.securityContext }}
+        - name: miggo-deep-tracing
+          {{- with .Values.miggoDeepTracing.securityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          image: {{ .Values.miggoObi.image.fullPath | default (printf "%s:%s" .Values.miggoObi.image.repository .Values.miggoObi.image.tag) | quote }}
-          imagePullPolicy: {{ .Values.miggoObi.image.pullPolicy | default .Values.image.pullPolicy }}
+          image: {{ .Values.miggoDeepTracing.image.fullPath | default (printf "%s:%s" .Values.miggoDeepTracing.image.repository .Values.miggoDeepTracing.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.miggoDeepTracing.image.pullPolicy | default .Values.image.pullPolicy }}
+          {{- with .Values.extraEnvsFrom }}
+          envFrom:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           env:
             - name: OTEL_EBPF_CONFIG_PATH
               value: /etc/obi/obi.yaml
@@ -64,11 +71,11 @@ spec:
             {{- with .Values.extraEnvs }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-            {{- with .Values.miggoObi.extraEnvs }}
+            {{- with .Values.miggoDeepTracing.extraEnvs }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
           resources:
-            {{- toYaml .Values.miggoObi.resources | nindent 12 }}
+            {{- toYaml .Values.miggoDeepTracing.resources | nindent 12 }}
           volumeMounts:
             - name: config
               mountPath: /etc/obi
@@ -78,25 +85,31 @@ spec:
               readOnly: true
             - name: tracefs
               mountPath: /sys/kernel/tracing
-            {{- if include "miggoObi.profileCorrelation" . }}
+            {{- if include "miggoDeepTracing.profileCorrelation" . }}
             - name: bpffs
               mountPath: /sys/fs/bpf
+            {{- end }}
+            {{- with .Values.volumeMounts }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
       volumes:
         - name: config
           configMap:
-            name: {{ include "miggoObi.name" . }}
+            name: {{ include "miggoDeepTracing.name" . }}
         - name: cgroup
           hostPath:
             path: /sys/fs/cgroup
         - name: tracefs
           hostPath:
             path: /sys/kernel/tracing
-        {{- if include "miggoObi.profileCorrelation" . }}
+        {{- if include "miggoDeepTracing.profileCorrelation" . }}
         - name: bpffs
           hostPath:
             path: /sys/fs/bpf
             type: Directory
+        {{- end }}
+        {{- with .Values.volumes }}
+        {{- toYaml . | nindent 8 }}
         {{- end }}
       # The same nodes as the Runtime, where the Collector runs too.
       nodeSelector:

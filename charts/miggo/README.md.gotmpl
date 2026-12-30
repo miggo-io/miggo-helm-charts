@@ -57,12 +57,12 @@ Detections see web app processes and every process they start. To see all proces
 
 This capability is in **beta**. The value is stable, but its behaviour and resource profile may change between chart versions.
 
-## Tracing with OBI (Beta)
+## Deep tracing (Beta)
 
-Set `miggoObi.enabled: true` to also trace the HTTP, gRPC and database calls of your applications, with no change to them. It is off by default, and while it is off the other components are the same as without it.
+Set `miggoDeepTracing.enabled: true` to also trace the HTTP, gRPC and database calls of your applications, with no change to them. It runs OpenTelemetry eBPF Instrumentation (OBI). It is off by default, and while it is off the other components are the same as without it.
 
 ```yaml
-miggoObi:
+miggoDeepTracing:
   enabled: true
   captureHeaders: true
   captureBodies: false
@@ -72,7 +72,9 @@ miggoObi:
     - k8s_namespace: shop
 ```
 
-Header values that usually hold credentials are redacted (`miggoObi.redactHeaders`). Bodies are not, so leave `captureBodies` off where they may hold personal data. The OBI container is privileged.
+Header values that usually hold credentials are redacted (`miggoDeepTracing.redactHeaders`). Bodies and SQL text are not, so leave `captureBodies` and `captureSql` off where they may hold secrets or personal data.
+
+Turning it on adds a privileged pod on each of the Runtime's nodes, with a service account of its own that can list and watch pods, services and nodes. The Runtime also mounts the node's `/sys/fs/bpf`, unless `profileCorrelation` is off; no other component gets new permissions.
 
 ## Getting Started
 

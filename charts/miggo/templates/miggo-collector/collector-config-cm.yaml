@@ -127,10 +127,10 @@ data:
               - set(attributes["type"], "applog")
               - set(attributes["miggo-name"], "{{ .Values.miggo.clusterName }}")
 
-      {{- if .Values.miggoObi.enabled }}
+      {{- if (.Values.miggoDeepTracing).enabled }}
 
       # OBI's spans, in the attribute names the backend reads.
-      transform/miggo-obi:
+      transform/miggo-deep-tracing:
         error_mode: ignore
         trace_statements:
           - context: span
@@ -343,8 +343,8 @@ data:
             - otlp
           processors:
             - memory_limiter/pod
-            {{- if .Values.miggoObi.enabled }}
-            - transform/miggo-obi
+            {{- if (.Values.miggoDeepTracing).enabled }}
+            - transform/miggo-deep-tracing
             {{- end }}
             {{- range .Values.miggoCollector.extraProcessorNames }}
             - {{ . }}

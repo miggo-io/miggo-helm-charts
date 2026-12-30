@@ -582,9 +582,9 @@ miggoRuntime:
         memory: "100Mi"
         cpu: "100m"
 
-miggoObi:
+miggoDeepTracing:
   # -- Trace HTTP, gRPC and database calls with OpenTelemetry eBPF Instrumentation (OBI), without changing the
-  # applications. Runs one more pod on each of the Runtime's nodes. While it is off, none of the settings below apply.
+  # applications. Needs miggoCollector.enabled. Runs one more pod on each of the Runtime's nodes. While it is off, none of the settings below apply.
   enabled: false
 
   # -- Record every request and response header on the spans.
@@ -603,14 +603,14 @@ miggoObi:
   captureBodies: false
   # -- Bytes read of each request and of each response when capturing headers or bodies; the rest is lost. At most 262144.
   maxPayloadBytes: 8192
-  # -- Record the text of SQL queries on the spans.
-  captureSql: true
+  # -- Record the text of SQL queries on the spans, unredacted: values written into a query are sent too.
+  captureSql: false
   # -- Add a traceparent header to outgoing requests, so one request through several services is one trace.
   # Puts the pod on the host's network.
   contextPropagation: true
   # -- Give the Runtime the current span of each thread, so its profiles link to traces. Needs miggoRuntime.enabled.
   profileCorrelation: true
-  # -- Share of traces to keep, from 0 to 1.
+  # -- (float) Share of traces to keep, from 0 to 1.
   sampleRatio: 1
 
   # -- What to trace, as OBI `discovery.instrument` entries. Empty traces config.allowedNamespaces, or every namespace.

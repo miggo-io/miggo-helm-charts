@@ -103,10 +103,10 @@ data:
       useGOMEMLIMIT: true
       volumeMounts: []
       volumes: []
-    miggoObi:
+    miggoDeepTracing:
       captureBodies: false
       captureHeaders: false
-      captureSql: true
+      captureSql: false
       config: {}
       contextPropagation: true
       enabled: false
