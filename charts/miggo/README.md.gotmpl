@@ -59,7 +59,7 @@ This capability is in **beta**. The value is stable, but its behaviour and resou
 
 ## Deep tracing (Beta)
 
-Set `miggoDeepTracing.enabled: true` to also trace the HTTP, gRPC and database calls of your applications, with no change to them. It runs OpenTelemetry eBPF Instrumentation (OBI). It is off by default, and while it is off the other components are the same as without it.
+Deep tracing follows the HTTP, gRPC and database calls your applications make, without you having to change them. It uses OpenTelemetry eBPF Instrumentation (OBI). It is off by default, and nothing else in the chart changes until you turn it on:
 
 ```yaml
 miggoDeepTracing:
@@ -72,9 +72,9 @@ miggoDeepTracing:
     - k8s_namespace: shop
 ```
 
-Header values that usually hold credentials are redacted (`miggoDeepTracing.redactHeaders`). Bodies and SQL text are not, so leave `captureBodies` and `captureSql` off where they may hold secrets or personal data.
+Headers that usually hold credentials are hidden; you can change the list in `redactHeaders`. Bodies and SQL text are sent as they are, so leave `captureBodies` and `captureSql` off if yours may contain secrets or personal data.
 
-Turning it on adds a privileged pod on each of the Runtime's nodes, with a service account of its own that can list and watch pods, services and nodes. The Runtime also mounts the node's `/sys/fs/bpf`, unless `profileCorrelation` is off; no other component gets new permissions.
+When you turn it on, every node the Runtime runs on gets one more pod. The pod is privileged and has its own service account, which can only list and watch pods, services and nodes. The Runtime also mounts `/sys/fs/bpf` from the node, unless you turn `profileCorrelation` off. No other component gets new permissions.
 
 ## Getting Started
 

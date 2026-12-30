@@ -583,13 +583,14 @@ miggoRuntime:
         cpu: "100m"
 
 miggoDeepTracing:
-  # -- Trace HTTP, gRPC and database calls with OpenTelemetry eBPF Instrumentation (OBI), without changing the
-  # applications. Needs miggoCollector.enabled. Runs one more pod on each of the Runtime's nodes. While it is off, none of the settings below apply.
+  # -- Trace the HTTP, gRPC and database calls your applications make, without changing them. This runs OpenTelemetry
+  # eBPF Instrumentation (OBI) as an extra pod on every node the Runtime runs on, and needs miggoCollector.enabled.
+  # The settings below do nothing until you turn this on.
   enabled: false
 
-  # -- Record every request and response header on the spans.
+  # -- Include request and response headers in the traces.
   captureHeaders: false
-  # -- Header name patterns whose values are replaced with `***` when captureHeaders is on.
+  # -- Headers to hide when captureHeaders is on. Their values show up as `***`.
   redactHeaders:
     - authorization
     - proxy-authorization
@@ -598,32 +599,34 @@ miggoDeepTracing:
     - "*api-key*"
     - "*token*"
     - "*secret*"
-  # -- Record JSON request and response bodies on the spans. Nothing in a body is redacted, passwords and personal
-  # data included; add rules through `config` for that.
+  # -- Include JSON request and response bodies in the traces. They are sent as they are, including any passwords or
+  # personal data in them. To hide parts of a body, add rules under `config`.
   captureBodies: false
-  # -- Bytes read of each request and of each response when capturing headers or bodies; the rest is lost. At most 262144.
+  # -- How many bytes of each request and response to read when capturing headers or bodies. Anything past that is cut
+  # off. The maximum is 262144.
   maxPayloadBytes: 8192
-  # -- Record the text of SQL queries on the spans, unredacted: values written into a query are sent too.
+  # -- Include the text of SQL queries in the traces. It is sent as it is, including any values written into the query.
   captureSql: false
-  # -- Add a traceparent header to outgoing requests, so one request through several services is one trace.
-  # Puts the pod on the host's network.
+  # -- Add a traceparent header to outgoing requests, so a request that passes through several services shows up as one
+  # trace. For this, the pod runs on the node's network.
   contextPropagation: true
-  # -- Give the Runtime the current span of each thread, so its profiles link to traces. Needs miggoRuntime.enabled.
+  # -- Link the Runtime's profiles to the traces they belong to. Needs miggoRuntime.enabled.
   profileCorrelation: true
-  # -- (float) Share of traces to keep, from 0 to 1.
+  # -- (float) How many of the traces to keep, from 0 (none) to 1 (all). 0.25 keeps a quarter.
   sampleRatio: 1
 
-  # -- What to trace, as OBI `discovery.instrument` entries. Empty traces config.allowedNamespaces, or every namespace.
-  # config.deniedNamespaces and the sensor's own namespace are never traced.
+  # -- Which applications to trace, written as OBI `discovery.instrument` entries. If empty, it traces the namespaces in
+  # config.allowedNamespaces, or all of them if that is empty too. It never traces config.deniedNamespaces or the
+  # sensor's own namespace.
   instrument: []
   #  - k8s_namespace: shop
   #    k8s_deployment_name: "api-*"
 
-  # -- Port for OBI's own pprof profiles; 0 turns it off. With contextPropagation on, it opens on the node's address
-  # without a sign-in, so use it only while debugging.
+  # -- Port that serves OBI's own pprof profiles, for debugging. 0 turns it off. With contextPropagation on, anyone who
+  # can reach the node can open this port, so turn it off again when you are done.
   pprofPort: 0
 
-  # -- Any other OBI v1 setting, merged over what the chart renders.
+  # -- Any other OBI v1 setting. These win over the ones the chart sets.
   config: {}
   #  otel_traces_export:
   #    queue_size: 8192

@@ -59,7 +59,7 @@ This capability is in **beta**. The value is stable, but its behaviour and resou
 
 ## Deep tracing (Beta)
 
-Set `miggoDeepTracing.enabled: true` to also trace the HTTP, gRPC and database calls of your applications, with no change to them. It runs OpenTelemetry eBPF Instrumentation (OBI). It is off by default, and while it is off the other components are the same as without it.
+Deep tracing follows the HTTP, gRPC and database calls your applications make, without you having to change them. It uses OpenTelemetry eBPF Instrumentation (OBI). It is off by default, and nothing else in the chart changes until you turn it on:
 
 ```yaml
 miggoDeepTracing:
@@ -72,9 +72,9 @@ miggoDeepTracing:
     - k8s_namespace: shop
 ```
 
-Header values that usually hold credentials are redacted (`miggoDeepTracing.redactHeaders`). Bodies and SQL text are not, so leave `captureBodies` and `captureSql` off where they may hold secrets or personal data.
+Headers that usually hold credentials are hidden; you can change the list in `redactHeaders`. Bodies and SQL text are sent as they are, so leave `captureBodies` and `captureSql` off if yours may contain secrets or personal data.
 
-Turning it on adds a privileged pod on each of the Runtime's nodes, with a service account of its own that can list and watch pods, services and nodes. The Runtime also mounts the node's `/sys/fs/bpf`, unless `profileCorrelation` is off; no other component gets new permissions.
+When you turn it on, every node the Runtime runs on gets one more pod. The pod is privileged and has its own service account, which can only list and watch pods, services and nodes. The Runtime also mounts `/sys/fs/bpf` from the node, unless you turn `profileCorrelation` off. No other component gets new permissions.
 
 ## Getting Started
 
@@ -183,28 +183,28 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoCollector.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 50% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoCollector.volumeMounts | list | `[]` | Additional volume mounts |
 | miggoCollector.volumes | list | `[]` | Additional volumes |
-| miggoDeepTracing.captureBodies | bool | `false` | Record JSON request and response bodies on the spans. Nothing in a body is redacted, passwords and personal data included; add rules through `config` for that. |
-| miggoDeepTracing.captureHeaders | bool | `false` | Record every request and response header on the spans. |
-| miggoDeepTracing.captureSql | bool | `false` | Record the text of SQL queries on the spans, unredacted: values written into a query are sent too. |
-| miggoDeepTracing.config | object | `{}` | Any other OBI v1 setting, merged over what the chart renders. |
-| miggoDeepTracing.contextPropagation | bool | `true` | Add a traceparent header to outgoing requests, so one request through several services is one trace. Puts the pod on the host's network. |
-| miggoDeepTracing.enabled | bool | `false` | Trace HTTP, gRPC and database calls with OpenTelemetry eBPF Instrumentation (OBI), without changing the applications. Needs miggoCollector.enabled. Runs one more pod on each of the Runtime's nodes. While it is off, none of the settings below apply. |
+| miggoDeepTracing.captureBodies | bool | `false` | Include JSON request and response bodies in the traces. They are sent as they are, including any passwords or personal data in them. To hide parts of a body, add rules under `config`. |
+| miggoDeepTracing.captureHeaders | bool | `false` | Include request and response headers in the traces. |
+| miggoDeepTracing.captureSql | bool | `false` | Include the text of SQL queries in the traces. It is sent as it is, including any values written into the query. |
+| miggoDeepTracing.config | object | `{}` | Any other OBI v1 setting. These win over the ones the chart sets. |
+| miggoDeepTracing.contextPropagation | bool | `true` | Add a traceparent header to outgoing requests, so a request that passes through several services shows up as one trace. For this, the pod runs on the node's network. |
+| miggoDeepTracing.enabled | bool | `false` | Trace the HTTP, gRPC and database calls your applications make, without changing them. This runs OpenTelemetry eBPF Instrumentation (OBI) as an extra pod on every node the Runtime runs on, and needs miggoCollector.enabled. The settings below do nothing until you turn this on. |
 | miggoDeepTracing.extraEnvs | list | `[]` | Additional environment variables |
 | miggoDeepTracing.image.fullPath | string | `nil` | Optional full image path override. If set, takes precedence over repository/tag. |
 | miggoDeepTracing.image.pullPolicy | string | `nil` | Image pull policy. Specifies when Kubernetes should pull the container image |
 | miggoDeepTracing.image.repository | string | `"ghcr.io/open-telemetry/opentelemetry-ebpf-instrumentation/ebpf-instrument"` | Image repository. Public image; NOT prefixed with the global image.registry. |
 | miggoDeepTracing.image.tag | string | `"v1.0.1"` | Image tag |
-| miggoDeepTracing.instrument | list | `[]` | What to trace, as OBI `discovery.instrument` entries. Empty traces config.allowedNamespaces, or every namespace. config.deniedNamespaces and the sensor's own namespace are never traced. |
-| miggoDeepTracing.maxPayloadBytes | int | `8192` | Bytes read of each request and of each response when capturing headers or bodies; the rest is lost. At most 262144. |
-| miggoDeepTracing.pprofPort | int | `0` | Port for OBI's own pprof profiles; 0 turns it off. With contextPropagation on, it opens on the node's address without a sign-in, so use it only while debugging. |
+| miggoDeepTracing.instrument | list | `[]` | Which applications to trace, written as OBI `discovery.instrument` entries. If empty, it traces the namespaces in config.allowedNamespaces, or all of them if that is empty too. It never traces config.deniedNamespaces or the sensor's own namespace. |
+| miggoDeepTracing.maxPayloadBytes | int | `8192` | How many bytes of each request and response to read when capturing headers or bodies. Anything past that is cut off. The maximum is 262144. |
+| miggoDeepTracing.pprofPort | int | `0` | Port that serves OBI's own pprof profiles, for debugging. 0 turns it off. With contextPropagation on, anyone who can reach the node can open this port, so turn it off again when you are done. |
 | miggoDeepTracing.priorityClassName | string | `""` | Priority class name (defaults to global priorityClassName or system-node-critical) |
-| miggoDeepTracing.profileCorrelation | bool | `true` | Give the Runtime the current span of each thread, so its profiles link to traces. Needs miggoRuntime.enabled. |
-| miggoDeepTracing.redactHeaders | list | `["authorization","proxy-authorization","cookie","set-cookie","*api-key*","*token*","*secret*"]` | Header name patterns whose values are replaced with `***` when captureHeaders is on. |
+| miggoDeepTracing.profileCorrelation | bool | `true` | Link the Runtime's profiles to the traces they belong to. Needs miggoRuntime.enabled. |
+| miggoDeepTracing.redactHeaders | list | `["authorization","proxy-authorization","cookie","set-cookie","*api-key*","*token*","*secret*"]` | Headers to hide when captureHeaders is on. Their values show up as `***`. |
 | miggoDeepTracing.resources.limits.cpu | string | `"500m"` |  |
 | miggoDeepTracing.resources.limits.memory | string | `"1Gi"` |  |
 | miggoDeepTracing.resources.requests.cpu | string | `"50m"` |  |
 | miggoDeepTracing.resources.requests.memory | string | `"256Mi"` |  |
-| miggoDeepTracing.sampleRatio | float | `1` | Share of traces to keep, from 0 to 1. |
+| miggoDeepTracing.sampleRatio | float | `1` | How many of the traces to keep, from 0 (none) to 1 (all). 0.25 keeps a quarter. |
 | miggoDeepTracing.securityContext.privileged | bool | `true` |  |
 | miggoRuntime.affinity | object | `{}` | Affinity settings for the miggo-runtime DaemonSet. Global affinity specified in .Values.affinity will be merged with this configuration. |
 | miggoRuntime.cgroupRegistryCleanInterval | string | `"1h"` | Interval between sweeps to remove cgroups whose paths no longer exist on the filesystem |
