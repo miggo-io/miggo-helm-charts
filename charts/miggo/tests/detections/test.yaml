@@ -122,7 +122,7 @@ tests:
             - --enable-web-app-process-exec-filtering=true
             - --profiles-otlp-endpoint=miggo-collector.miggo-space.svc.cluster.local:4317
             - --profiler-reporter-interval=5s
-            - --profiler-samples-per-second=20
+            - --profiler-samples-per-second=19
             - --profiler-monitor-interval=5s
             - --profiler-probabilistic-threshold=100
             - --profiler-probabilistic-interval=1m0s
@@ -169,7 +169,7 @@ tests:
             - --enable-web-app-process-exec-filtering=true
             - --profiles-otlp-endpoint=miggo-collector.miggo-space.svc.cluster.local:4317
             - --profiler-reporter-interval=5s
-            - --profiler-samples-per-second=20
+            - --profiler-samples-per-second=19
             - --profiler-monitor-interval=5s
             - --profiler-probabilistic-threshold=100
             - --profiler-probabilistic-interval=1m0s
@@ -215,7 +215,7 @@ tests:
             - --enable-web-app-process-exec-filtering=true
             - --profiles-otlp-endpoint=miggo-collector.miggo-space.svc.cluster.local:4317
             - --profiler-reporter-interval=5s
-            - --profiler-samples-per-second=20
+            - --profiler-samples-per-second=19
             - --profiler-monitor-interval=5s
             - --profiler-probabilistic-threshold=100
             - --profiler-probabilistic-interval=1m0s

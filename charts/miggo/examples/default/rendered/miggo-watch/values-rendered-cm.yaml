@@ -164,7 +164,7 @@ data:
           requests:
             cpu: 200m
             memory: 512Mi
-        samplesPerSecond: 20
+        samplesPerSecond: 19
         securityContext: {}
         useGOMEMLIMIT: true
       resources:

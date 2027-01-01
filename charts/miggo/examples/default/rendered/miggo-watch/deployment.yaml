@@ -6,10 +6,10 @@ metadata:
   name: example-watch
   namespace: default
   labels:
-    helm.sh/chart: miggo-0.0.251
+    helm.sh/chart: miggo-0.0.252
     app.kubernetes.io/name: miggo
     app.kubernetes.io/instance: example
-    app.kubernetes.io/version: "v26.1225.2"
+    app.kubernetes.io/version: "v26.1229.2"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -21,13 +21,13 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/values: 36211d6f00e76baa6dd7ef8bc18f333768bafd0f1c3b72dd2482fb5f2fff892d
+        checksum/values: 382c8551c529ad8effbe21d4ec422afb2d5f02e8accab62e28df6fc74e002de8
       labels:
         component: miggo-watch
-        helm.sh/chart: miggo-0.0.251
+        helm.sh/chart: miggo-0.0.252
         app.kubernetes.io/name: miggo-watch
         app.kubernetes.io/instance: example
-        app.kubernetes.io/version: "v26.1225.2"
+        app.kubernetes.io/version: "v26.1229.2"
         app.kubernetes.io/managed-by: Helm
         miggo.io/pprof-port: "6050"
     spec:
@@ -48,7 +48,7 @@ spec:
             runAsUser: 65532
             seccompProfile:
               type: RuntimeDefault
-          image: "registry.miggo.io/miggo/miggo-watch:v26.1225.2"
+          image: "registry.miggo.io/miggo/miggo-watch:v26.1229.2"
           imagePullPolicy: IfNotPresent
           args:
             - --cluster-name=my-cluster
@@ -61,7 +61,7 @@ spec:
             - --metric-otlp-endpoint=http://miggo-collector.default.svc.cluster.local:4318
             - --metric-tls-skip-verify=false
             - --metric-interval=60s
-            - --chart-version=0.0.251
+            - --chart-version=0.0.252
             - --interval=1h
             - --image-tracker-interval=1h
             - --exclude=pod,replica-set,job,persistent-volume,persistent-volume-claim,service-account,network-policy
