@@ -214,7 +214,7 @@ The following table lists the configurable parameters of the miggo chart and the
 | miggoRuntime.profiler.resources.limits.memory | string | `"512Mi"` |  |
 | miggoRuntime.profiler.resources.requests.cpu | string | `"200m"` |  |
 | miggoRuntime.profiler.resources.requests.memory | string | `"512Mi"` |  |
-| miggoRuntime.profiler.samplesPerSecond | int | `20` | Set the frequency (in Hz) of stack trace sampling. |
+| miggoRuntime.profiler.samplesPerSecond | int | `19` | Set the frequency (in Hz) of stack trace sampling. Use an odd number that isn't a multiple of 5: CPU limits work in 100 ms periods, and other rates can keep missing a container that runs at its limit. |
 | miggoRuntime.profiler.securityContext | object | `{}` | Has no effect: the profiler runs inside miggo-runtime, under miggoRuntime.securityContext. |
 | miggoRuntime.profiler.useGOMEMLIMIT | bool | `true` | When enabled, the chart will set the GOMEMLIMIT env var to 80% of the configured resources.limits.memory. If no resources.limits.memory are defined then enabling does nothing. It is HIGHLY recommend to enable this setting and set a value for resources.limits.memory. |
 | miggoRuntime.resources.limits.cpu | string | `"500m"` |  |
