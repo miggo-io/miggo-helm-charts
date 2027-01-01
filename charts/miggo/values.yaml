@@ -491,8 +491,8 @@ miggoRuntime:
 
     # -- Set the reporter's interval in seconds.
     reporterInterval: 5s
-    # -- Set the frequency (in Hz) of stack trace sampling.
-    samplesPerSecond: 20
+    # -- Set the frequency (in Hz) of stack trace sampling. Use an odd number that isn't a multiple of 5: CPU limits work in 100 ms periods, and other rates can keep missing a container that runs at its limit.
+    samplesPerSecond: 19
     # -- Set the monitor interval in seconds.
     monitorInterval: 5s
 

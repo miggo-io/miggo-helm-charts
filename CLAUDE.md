@@ -17,4 +17,6 @@ In `charts/miggo/tests`, `collector-footprint`, `collector-per-node`, `exporter-
 
 ## Defaults
 
+- **`miggoRuntime.profiler.samplesPerSecond` is 19 and stays free of common factors with 10.** CPU limits work in periods of 100 ms, so 10 a second. 20 samples a second always hit the same 2 points of the period and 18 the same 9, so a container at its CPU limit can go unseen. 19 hits 19 different points. To compare rates, run a few dozen busy containers with `--cpus 0.1` and count the samples of each one: none may have zero.
+
 The Linux packages of the sensor use this chart's keys and defaults. A new key or a changed default is needed there too.
